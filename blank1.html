@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QORVEX Technology BD — Next-Gen Desk Intelligence</title>
+
+  <!-- Fonts: Syne (display) + DM Sans (body) + Noto Sans Bengali — non-render-blocking -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
+
+  <style>
+    /* ── Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --qx-bg:      #080b10;
+      --qx-surface: #0d1117;
+      --qx-border:  #1a2233;
+      --qx-muted:   #2a3550;
+      --qx-accent:  #4285f4;
+      --qx-accent2: #7c3aed;
+      --qx-text:    #e2e8f0;
+      --qx-sub:     #8b9ab2;
+    }
+
+    html { background: var(--qx-bg); scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--qx-bg);
+      color: var(--qx-text);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Noise grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.35;
+    }
+
+    /* Scroll progress bar */
+    #scroll-progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--qx-accent), var(--qx-accent2));
+      z-index: 10000;
+      transition: width 0.1s linear;
+    }
+
+    /* ── Typography ───────────────────────────────────── */
+    .font-display { font-family: 'Syne', sans-serif; }
+
+    /* ── Section eyebrow label ────────────────────────── */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--qx-accent);
+    }
+    .eyebrow::before {
+      content: '';
+      display: block;
+      width: 24px; height: 1px;
+      background: var(--qx-accent);
+    }
+
+    /* ── Hero ─────────────────────────────────────────── */
+    .hero-section {
+      position: relative;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 8rem 1.5rem 5rem;
+    }
+
+    .hero-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--qx-border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--qx-border) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 30%, transparent 80%);
+      opacity: 0.4;
+    }
+
+    .hero-glow {
+      position: absolute;
+      top: -10%; left: 50%;
+      transform: translateX(-50%);
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(0,229,255,.09) 0%, rgba(124,58,237,.06) 50%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.6rem, 7vw, 6.5rem);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-title .accent-word {
+      background: linear-gradient(135deg, var(--qx-accent), var(--qx-accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(0,229,255,.25);
+      background: rgba(0,229,255,.06);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--qx-accent);
+    }
+
+    .hero-badge .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--qx-accent);
+      animation: pulse-ring 2.4s ease-out infinite;
+      position: relative;
+    }
+    .hero-badge .dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid var(--qx-accent);
+      animation: pulse-ring 2.4s ease-out infinite;
+    }
+
+    /* CTA Buttons */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 32px;
+      border-radius: 6px;
+      background: var(--qx-accent);
+      color: #000;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      transition: transform 0.22s, box-shadow 0.22s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.15), transparent);
+      opacity: 0;
+      transition: opacity 0.22s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0,229,255,.35); }
+    .btn-primary:hover::before { opacity: 1; }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 30px;
+      border-radius: 6px;
+      border: 1px solid var(--qx-border);
+      color: var(--qx-text);
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      background: transparent;
+      transition: border-color 0.22s, background 0.22s, transform 0.22s;
+    }
+    .btn-ghost:hover { border-color: var(--qx-accent); background: rgba(0,229,255,.05); transform: translateY(-2px); }
+
+    /* Floating stats */
+    .stat-chip {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--qx-border);
+      background: rgba(13,17,23,.8);
+      backdrop-filter: blur(12px);
+      font-family: 'Syne', sans-serif;
+      white-space: nowrap;
+    }
+    .stat-chip .num {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--qx-accent);
+      line-height: 1;
+    }
+    .stat-chip .label {
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--qx-sub);
+    }
+
+    /* Floating robot visual */
+    .robot-visual {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .robot-frame {
+      position: relative;
+      width: clamp(240px, 32vw, 380px);
+      height: clamp(260px, 34vw, 400px);
+      border-radius: 28px;
+      border: 1px solid rgba(0,229,255,.18);
+      background: linear-gradient(145deg, rgba(0,229,255,.04), rgba(124,58,237,.04));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      animation: float 6s ease-in-out infinite;
+    }
+    .robot-frame::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(135deg, rgba(0,229,255,.08) 0%, transparent 60%);
+    }
+    .robot-placeholder {
+      font-size: 7rem;
+      line-height: 1;
+      filter: drop-shadow(0 0 32px rgba(0,229,255,.4));
+    }
+    .robot-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(0,229,255,.12);
+      animation: pulse-ring 3s ease-out infinite;
+    }
+    .robot-ring:nth-child(1) { width: 110%; height: 110%; animation-delay: 0s; }
+    .robot-ring:nth-child(2) { width: 125%; height: 125%; animation-delay: 0.8s; }
+    .robot-ring:nth-child(3) { width: 145%; height: 145%; animation-delay: 1.6s; }
+
+    /* ── Marquee ──────────────────────────────────────── */
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marquee 28s linear infinite;
+    }
+    .marquee-track:hover { animation-play-state: paused; }
+    .marquee-item {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--qx-sub);
+      padding: 0 3rem;
+      white-space: nowrap;
+    }
+    .marquee-dot {
+      display: inline-block;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--qx-accent);
+      margin: auto;
+      flex-shrink: 0;
+    }
+
+    /* ── Bento Grid ───────────────────────────────────── */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 900px) { .bento-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .bento-grid { grid-template-columns: 1fr; } }
+
+    .bento-card {
+      position: relative;
+      border-radius: 18px;
+      border: 1px solid var(--qx-border);
+      background: var(--qx-surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+    }
+    .bento-card:hover {
+      border-color: rgba(0,229,255,.3);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.4), 0 0 0 1px rgba(0,229,255,.08);
+    }
+    .bento-card--featured {
+      grid-row: span 1;
+      border-color: rgba(0,229,255,.22);
+      background: linear-gradient(145deg, rgba(0,229,255,.04), var(--qx-surface));
+    }
+
+    .bento-image-wrap {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 4/3;
+      background: linear-gradient(135deg, #0d1117, #111827);
+    }
+    .bento-image-wrap img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+    .bento-card:hover .bento-image-wrap img { transform: scale(1.04); }
+
+    .bento-tag {
+      position: absolute;
+      top: 12px; left: 12px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(0,229,255,.15);
+      color: var(--qx-accent);
+      border: 1px solid rgba(0,229,255,.2);
+    }
+    .bento-tag--featured {
+      background: rgba(124,58,237,.2);
+      color: #a78bfa;
+      border-color: rgba(124,58,237,.3);
+    }
+
+    .bento-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .bento-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--qx-text);
+    }
+    .bento-price {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--qx-accent);
+    }
+    .bento-price span { font-size: 0.8rem; font-weight: 400; color: var(--qx-sub); margin-left: 4px; }
+    .bento-desc { font-size: 0.83rem; color: var(--qx-sub); line-height: 1.55; flex: 1; }
+
+    .btn-buy {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 8px;
+      background: var(--qx-accent);
+      color: #000;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 6px;
+      transition: box-shadow 0.22s, transform 0.22s, background 0.22s;
+      text-decoration: none;
+    }
+    .btn-buy:hover { box-shadow: 0 0 20px rgba(0,229,255,.35); transform: translateY(-1px); }
+    .btn-buy--ghost {
+      background: transparent;
+      border: 1px solid var(--qx-border);
+      color: var(--qx-text);
+    }
+    .btn-buy--ghost:hover { border-color: var(--qx-accent); background: rgba(0,229,255,.06); box-shadow: none; }
+
+    /* ── Gallery ──────────────────────────────────────── */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: auto;
+      gap: 12px;
+    }
+
+    .gallery-card {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--qx-border);
+      background: var(--qx-surface);
+      cursor: pointer;
+      transform-style: preserve-3d;
+    }
+    .gallery-card:nth-child(1) { grid-column: span 5; grid-row: span 2; aspect-ratio: 3/4; }
+    .gallery-card:nth-child(2) { grid-column: span 7; aspect-ratio: 16/9; }
+    .gallery-card:nth-child(3) { grid-column: span 4; aspect-ratio: 1; }
+    .gallery-card:nth-child(4) { grid-column: span 3; aspect-ratio: 1; }
+    .gallery-card:nth-child(5) { grid-column: span 5; aspect-ratio: 4/3; }
+
+    @media (max-width: 768px) {
+      .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+      .gallery-card:nth-child(n) { grid-column: span 1 !important; grid-row: span 1 !important; aspect-ratio: 4/3 !important; }
+    }
+    @media (max-width: 480px) {
+      .gallery-grid { grid-template-columns: 1fr; }
+    }
+
+    .gallery-img-placeholder {
+      width: 100%; height: 100%;
+      min-height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      background: linear-gradient(135deg, #0d1117, #111827);
+    }
+    .gallery-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.7) 0%, transparent 50%);
+      display: flex;
+      align-items: flex-end;
+      padding: 16px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .gallery-card:hover .gallery-overlay { opacity: 1; }
+    .gallery-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.06em;
+    }
+    .gallery-card img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s;
+    }
+    .gallery-card:hover img { transform: scale(1.04); }
+
+    /* ── FAQ ──────────────────────────────────────────── */
+    .faq-item {
+      border-bottom: 1px solid var(--qx-border);
+      overflow: hidden;
+    }
+    .faq-item:first-child { border-top: 1px solid var(--qx-border); }
+
+    .faq-question {
+      width: 100%;
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 0;
+      text-align: left;
+      gap: 20px;
+      color: var(--qx-text);
+    }
+    .faq-question span {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .faq-icon {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--qx-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.22s, background 0.22s, transform 0.22s;
+      color: var(--qx-accent);
+    }
+    .faq-item.active .faq-icon {
+      border-color: var(--qx-accent);
+      background: rgba(0,229,255,.1);
+      transform: rotate(45deg);
+    }
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1);
+    }
+    .faq-answer p {
+      padding-bottom: 22px;
+      color: var(--qx-sub);
+      font-size: 0.9rem;
+      line-height: 1.7;
+      max-width: 600px;
+    }
+    .faq-item.active .faq-answer { max-height: 200px; }
+
+    /* ── Footer ───────────────────────────────────────── */
+    .footer-link {
+      color: var(--qx-sub);
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: color 0.2s;
+    }
+    .footer-link:hover { color: var(--qx-accent); }
+
+    .social-btn {
+      width: 38px; height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--qx-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--qx-sub);
+      text-decoration: none;
+      transition: border-color 0.22s, color 0.22s, background 0.22s;
+    }
+    .social-btn:hover { border-color: var(--qx-accent); color: var(--qx-accent); background: rgba(0,229,255,.06); }
+
+    /* ── Back to top ──────────────────────────────────── */
+    #back-to-top {
+      position: fixed;
+      bottom: 32px; right: 32px;
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: var(--qx-surface);
+      border: 1px solid var(--qx-border);
+      color: var(--qx-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.3s, transform 0.3s, border-color 0.22s;
+      z-index: 1000;
+    }
+    #back-to-top.visible { opacity: 1; transform: translateY(0); }
+    #back-to-top:hover { border-color: var(--qx-accent); }
+
+    /* ── Reveal animations (IntersectionObserver — no GSAP needed) ── */
+    .reveal-up, .reveal-left {
+      opacity: 0;
+      transition: opacity 0.7s ease, transform 0.7s ease;
+      will-change: opacity, transform;
+    }
+    .reveal-up   { transform: translateY(44px); }
+    .reveal-left { transform: translateX(-36px); }
+    .reveal-up.is-visible, .reveal-left.is-visible {
+      opacity: 1;
+      transform: none;
+    }
+    /* Respect prefers-reduced-motion */
+    @media (prefers-reduced-motion: reduce) {
+      .reveal-up, .reveal-left { transition: none; opacity: 1; transform: none; }
+    }
+
+    /* ── Divider line ─────────────────────────────────── */
+    .section-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--qx-border), transparent);
+      margin: 0 auto;
+      max-width: 1200px;
+    }
+
+    /* ── Section container ────────────────────────────── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+
+    /* ── Video embed ──────────────────────────────────── */
+    .video-wrap {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--qx-border);
+      aspect-ratio: 16/9;
+      background: #000;
+    }
+    .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .video-glow {
+      position: absolute;
+      inset: -40px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(0,229,255,.06), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Shimmer placeholder for images */
+    .img-shimmer {
+      background: linear-gradient(90deg, #0d1117 25%, #1a2233 50%, #0d1117 75%);
+      background-size: 400px 100%;
+      animation: shimmer 2.5s linear infinite;
+    }
+
+    /* ── Bilingual System ─────────────────────────────── */
+    /* Default: show English */
+    .qvx-bn { display: none; }
+    .qvx-en { display: inline; }
+
+    /* When shell sets lang=bn on <html> or a parent */
+    [data-lang="bn"] .qvx-bn { display: inline; }
+    [data-lang="bn"] .qvx-en { display: none; }
+    [data-lang="en"] .qvx-bn { display: none; }
+    [data-lang="en"] .qvx-en { display: inline; }
+
+    /* Block-level bilingual spans (for paragraphs, divs) */
+    .qvx-bn-block { display: none; }
+    .qvx-en-block { display: block; }
+    [data-lang="bn"] .qvx-bn-block { display: block; }
+    [data-lang="bn"] .qvx-en-block { display: none; }
+    [data-lang="en"] .qvx-bn-block { display: none; }
+    [data-lang="en"] .qvx-en-block { display: block; }
+
+    /* ── Bengali Font ─────────────────────────────────── */
+    .qvx-bn, .qvx-bn-block,
+    [data-lang="bn"] .hero-title,
+    [data-lang="bn"] .bento-title,
+    [data-lang="bn"] .bento-desc,
+    [data-lang="bn"] .faq-question span,
+    [data-lang="bn"] .faq-answer p,
+    [data-lang="bn"] .font-display,
+    [data-lang="bn"] p,
+    [data-lang="bn"] h1,
+    [data-lang="bn"] h2,
+    [data-lang="bn"] h3,
+    [data-lang="bn"] h4,
+    [data-lang="bn"] .eyebrow,
+    [data-lang="bn"] .hero-badge,
+    [data-lang="bn"] .stat-chip .label,
+    [data-lang="bn"] .marquee-item,
+    [data-lang="bn"] .footer-link,
+    [data-lang="bn"] .btn-primary,
+    [data-lang="bn"] .btn-ghost,
+    [data-lang="bn"] .btn-buy {
+      font-family: 'Noto Sans Bengali', 'DM Sans', sans-serif;
+      line-height: 1.65;
+      letter-spacing: 0;
+    }
+    /* Hero title in Bengali needs slightly more line-height */
+    [data-lang="bn"] .hero-title {
+      line-height: 1.18;
+      letter-spacing: -0.01em;
+    }
+    [data-lang="bn"] .font-display {
+      line-height: 1.2;
+    }
+    /* Eyebrow & badge in Bengali: remove uppercase/letter-spacing */
+    [data-lang="bn"] .eyebrow,
+    [data-lang="bn"] .hero-badge {
+      text-transform: none;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Mobile Responsive Additions ─────────────────── */
+    @media (max-width: 760px) {
+      /* Hero font scale down */
+      .hero-title {
+        font-size: clamp(2rem, 9vw, 3rem) !important;
+        line-height: 1.1 !important;
+      }
+      /* CTA buttons stacked vertically */
+      .hero-cta-group {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+      }
+      .hero-cta-group .btn-primary,
+      .hero-cta-group .btn-ghost {
+        width: 100%;
+        justify-content: center;
+      }
+      /* Robot frame smaller */
+      .robot-frame {
+        width: clamp(180px, 55vw, 260px) !important;
+        height: clamp(200px, 58vw, 280px) !important;
+      }
+      .robot-placeholder { font-size: 4.5rem !important; }
+      /* Hero section padding */
+      .hero-section { padding: 5rem 1rem 3rem !important; }
+      /* Stat chips wrap nicely */
+      .stat-chip { padding: 8px 14px; }
+      .stat-chip .num { font-size: 1.1rem; }
+      /* Section headings */
+      .font-display { line-height: 1.18; }
+      /* Pico Z teaser stacked on mobile */
+      .pico-z-teaser { flex-direction: column !important; align-items: flex-start !important; }
+    }
+    @media (max-width: 480px) {
+      .hero-title { font-size: clamp(1.8rem, 10vw, 2.5rem) !important; }
+      .hero-section { padding: 4.5rem 1rem 2.5rem !important; }
+      .container { padding: 0 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Scroll progress -->
+  <div id="scroll-progress"></div>
+
+  <!-- ═══════════════════════════════════════════════════
+       HERO SECTION
+  ═══════════════════════════════════════════════════ -->
+  <section class="hero-section">
+    <div class="hero-grid-bg"></div>
+    <div class="hero-glow"></div>
+
+    <div class="container" style="position:relative;z-index:2;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;">
+
+        <!-- LEFT: Copy -->
+        <div style="display:flex;flex-direction:column;gap:2rem;">
+
+          <div style="display:flex;flex-direction:column;gap:1rem;">
+            <div class="reveal-up">
+              <span class="hero-badge">
+                <span class="dot"></span>
+                <span class="qvx-en">Now Available — Bangladesh</span>
+                <span class="qvx-bn">এখন পাওয়া যাচ্ছে — বাংলাদেশে</span>
+              </span>
+            </div>
+
+            <h1 class="hero-title reveal-up" style="--d:.1s">
+              <span class="qvx-en">Intelligence<br/>
+              Meets Your<br/>
+              <span class="accent-word">Desk.</span></span>
+              <span class="qvx-bn" style="display:none;">বুদ্ধিমত্তা<br/>
+              মিলিত হয় আপনার<br/>
+              <span class="accent-word">ডেস্কে।</span></span>
+            </h1>
+
+            <p class="reveal-up" style="color:var(--qx-sub);font-size:1rem;line-height:1.7;max-width:420px;--d:.2s">
+              <span class="qvx-en">PikoBot is the next-generation desk companion — emotionally expressive, focus-ready, and privacy-first. Engineered by QORVEX Technology BD.</span>
+              <span class="qvx-bn">PikoBot হলো পরবর্তী প্রজন্মের ডেস্ক সঙ্গী — আবেগময়, ফোকাস-সহায়ক এবং গোপনীয়তা-নিরাপদ। তৈরি করেছে QORVEX Technology BD।</span>
+            </p>
+          </div>
+
+          <div class="reveal-up hero-cta-group" style="display:flex;gap:12px;flex-wrap:wrap;--d:.3s">
+            <a href="#products" class="btn-primary">
+              <span class="qvx-en">Shop Now</span>
+              <span class="qvx-bn">এখনই কিনুন</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="#video" class="btn-ghost">
+              <span class="qvx-en">Watch Demo</span>
+              <span class="qvx-bn">ডেমো দেখুন</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+            </a>
+          </div>
+
+          <!-- Stats row -->
+          <div class="reveal-up" style="display:flex;gap:12px;flex-wrap:wrap;--d:.4s">
+            <div class="stat-chip">
+              <div class="num">500+</div>
+              <div class="label"><span class="qvx-en">Units Shipped</span><span class="qvx-bn">ইউনিট বিক্রি</span></div>
+            </div>
+            <div class="stat-chip">
+              <div class="num">4.9★</div>
+              <div class="label"><span class="qvx-en">Avg. Rating</span><span class="qvx-bn">গড় রেটিং</span></div>
+            </div>
+            <div class="stat-chip">
+              <div class="num">COD</div>
+              <div class="label"><span class="qvx-en">Cash on Delivery</span><span class="qvx-bn">ক্যাশ অন ডেলিভারি</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Robot visual -->
+        <div class="robot-visual reveal-up" style="--d:.25s">
+          <div class="robot-ring"></div>
+          <div class="robot-ring"></div>
+          <div class="robot-ring"></div>
+          <div class="robot-frame">
+            <div class="robot-placeholder">🤖</div>
+            <!-- Replace with: <img src="/assets/pikobot-hero.png" alt="PikoBot" style="width:100%;height:100%;object-fit:contain;" loading="eager" /> -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Mobile: stack -->
+    <style>@media(max-width:760px){
+      .hero-section > .container > div { grid-template-columns:1fr !important; }
+      .robot-visual { display:none; }
+    }</style>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       MARQUEE STRIP
+  ═══════════════════════════════════════════════════ -->
+  <div style="border-top:1px solid var(--qx-border);border-bottom:1px solid var(--qx-border);padding:14px 0;overflow:hidden;background:var(--qx-surface);">
+    <div class="marquee-track" id="marqueeTrack">
+      <!-- doubled for seamless loop -->
+      <span class="marquee-item"><span class="qvx-en">Desk Companion</span><span class="qvx-bn">ডেস্ক সঙ্গী</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Focus Timer</span><span class="qvx-bn">ফোকাস টাইমার</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Emotional AI</span><span class="qvx-bn">আবেগময় AI</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Privacy First</span><span class="qvx-bn">গোপনীয়তা আগে</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Made in BD</span><span class="qvx-bn">বাংলাদেশে তৈরি</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Desk Companion</span><span class="qvx-bn">ডেস্ক সঙ্গী</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Focus Timer</span><span class="qvx-bn">ফোকাস টাইমার</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Emotional AI</span><span class="qvx-bn">আবেগময় AI</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Privacy First</span><span class="qvx-bn">গোপনীয়তা আগে</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Made in BD</span><span class="qvx-bn">বাংলাদেশে তৈরি</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Desk Companion</span><span class="qvx-bn">ডেস্ক সঙ্গী</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Focus Timer</span><span class="qvx-bn">ফোকাস টাইমার</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Emotional AI</span><span class="qvx-bn">আবেগময় AI</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Privacy First</span><span class="qvx-bn">গোপনীয়তা আগে</span></span><span class="marquee-dot"></span>
+      <span class="marquee-item"><span class="qvx-en">Made in BD</span><span class="qvx-bn">বাংলাদেশে তৈরি</span></span><span class="marquee-dot"></span>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       PRODUCTS BENTO GRID
+  ═══════════════════════════════════════════════════ -->
+  <section id="products" style="padding:7rem 0;">
+    <div class="container">
+
+      <div style="margin-bottom:3.5rem;">
+        <div class="eyebrow reveal-up"><span class="qvx-en">Our Products</span><span class="qvx-bn">আমাদের পণ্যসমূহ</span></div>
+        <h2 class="font-display reveal-up" style="font-size:clamp(2rem,4.5vw,3.2rem);font-weight:800;margin-top:0.75rem;letter-spacing:-0.02em;--d:.1s">
+          <span class="qvx-en">Choose Your <span style="background:linear-gradient(135deg,var(--qx-accent),var(--qx-accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">PikoBot</span></span>
+          <span class="qvx-bn">আপনার <span style="background:linear-gradient(135deg,var(--qx-accent),var(--qx-accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">PikoBot</span> বেছে নিন</span>
+        </h2>
+        <p class="reveal-up" style="color:var(--qx-sub);margin-top:0.75rem;font-size:0.95rem;max-width:480px;line-height:1.65;--d:.15s">
+          <span class="qvx-en">Three variants. One mission — keep you focused and feeling supported all day.</span>
+          <span class="qvx-bn">তিনটি ভ্যারিয়েন্ট। একটাই লক্ষ্য — সারাদিন আপনাকে ফোকাসড ও অনুপ্রাণিত রাখা।</span>
+        </p>
+      </div>
+
+      <div class="bento-grid">
+
+        <!-- Card 1: Transparent -->
+        <article class="bento-card reveal-up" style="--d:.05s">
+          <div class="bento-image-wrap img-shimmer">
+            <!-- <img src="/assets/card-1.png" alt="PikoBot Transparent" loading="lazy"> -->
+            <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem;background:linear-gradient(135deg,#0d1117,#111827);">🤖</div>
+          </div>
+          <span class="bento-tag"><span class="qvx-en">Standard</span><span class="qvx-bn">স্ট্যান্ডার্ড</span></span>
+          <div class="bento-body">
+            <h3 class="bento-title">PikoBot Transparent</h3>
+            <p class="bento-desc">
+              <span class="qvx-en">See-through casing reveals the robot's inner circuitry — a conversation starter for every desk.</span>
+              <span class="qvx-bn">স্বচ্ছ কেসিং রোবটের ভেতরের সার্কিট দেখায় — প্রতিটি ডেস্কের আকর্ষণীয় আলোচনার বিষয়।</span>
+            </p>
+            <div class="bento-price">৳2,300 <span>BDT</span></div>
+            <a class="btn-buy" href="https://docs.google.com/forms/d/e/1FAIpQLSfCW9DRiWOvLXy0NVFJLAx4bVV4eMl2Oq83eg4WDIAkjex2NQ/viewform?usp=pp_url&entry.550752312=PikoBot+Transparent+(Limited+Version)&entry.1019478409=Cash+on+Delivery" target="_blank" rel="noopener">
+              <span class="qvx-en">Buy Now</span><span class="qvx-bn">এখনই কিনুন</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </article>
+
+        <!-- Card 2: Classic (featured) -->
+        <article class="bento-card bento-card--featured reveal-up" style="--d:.12s">
+          <div class="bento-image-wrap img-shimmer">
+            <!-- <img src="/assets/card-2.png" alt="PikoBot Classic" loading="lazy"> -->
+            <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem;background:linear-gradient(135deg,#0a1020,#0d1525);">🤖</div>
+          </div>
+          <span class="bento-tag bento-tag--featured"><span class="qvx-en">Most Popular</span><span class="qvx-bn">সবচেয়ে জনপ্রিয়</span></span>
+          <div class="bento-body">
+            <h3 class="bento-title">PikoBot Classic</h3>
+            <p class="bento-desc">
+              <span class="qvx-en">The definitive PikoBot experience — expressive display, Pomodoro timer, and all-day companionship.</span>
+              <span class="qvx-bn">আদর্শ PikoBot অভিজ্ঞতা — এক্সপ্রেসিভ ডিসপ্লে, পোমোডোরো টাইমার, এবং সারাদিনের সঙ্গ।</span>
+            </p>
+            <div class="bento-price">৳2,200 <span>BDT</span></div>
+            <a class="btn-buy" href="https://docs.google.com/forms/d/e/1FAIpQLSfCW9DRiWOvLXy0NVFJLAx4bVV4eMl2Oq83eg4WDIAkjex2NQ/viewform?usp=pp_url&entry.550752312=PikoBot+Classic&entry.1019478409=Cash+on+Delivery" target="_blank" rel="noopener">
+              <span class="qvx-en">Buy Now</span><span class="qvx-bn">এখনই কিনুন</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </article>
+
+        <!-- Card 3: B&W -->
+        <article class="bento-card reveal-up" style="--d:.19s">
+          <div class="bento-image-wrap img-shimmer">
+            <!-- <img src="/assets/card-3.png" alt="PikoBot B&W" loading="lazy"> -->
+            <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem;background:linear-gradient(135deg,#0d1117,#0a0a0a);">🤖</div>
+          </div>
+          <span class="bento-tag"><span class="qvx-en">Limited</span><span class="qvx-bn">সীমিত সংস্করণ</span></span>
+          <div class="bento-body">
+            <h3 class="bento-title">PikoBot B&amp;W</h3>
+            <p class="bento-desc">
+              <span class="qvx-en">Monochrome edition for those who prefer clean, minimal aesthetics. Limited units available.</span>
+              <span class="qvx-bn">পরিষ্কার ও মিনিমাল ডিজাইনপ্রেমীদের জন্য মনোক্রোম সংস্করণ। সীমিত ইউনিট পাওয়া যাচ্ছে।</span>
+            </p>
+            <div class="bento-price">৳2,100 <span>BDT</span></div>
+            <a class="btn-buy btn-buy--ghost" href="https://docs.google.com/forms/d/e/1FAIpQLSfCW9DRiWOvLXy0NVFJLAx4bVV4eMl2Oq83eg4WDIAkjex2NQ/viewform?usp=pp_url&entry.550752312=PikoBot+Black+%26+White&entry.1019478409=Cash+on+Delivery" target="_blank" rel="noopener">
+              <span class="qvx-en">Buy Now</span><span class="qvx-bn">এখনই কিনুন</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- Pico Z teaser -->
+      <div class="reveal-up pico-z-teaser" style="margin-top:20px;border-radius:16px;border:1px solid var(--qx-border);background:var(--qx-surface);padding:28px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;--d:.3s">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(0,229,255,.1));border:1px solid rgba(124,58,237,.3);display:flex;align-items:center;justify-content:center;font-size:1.4rem;">⚡</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;">Pico Z — <span class="qvx-en">Next Generation</span><span class="qvx-bn">পরবর্তী প্রজন্ম</span></div>
+            <div style="color:var(--qx-sub);font-size:0.8rem;margin-top:2px;"><span class="qvx-en">Groundbreaking features. Arriving soon.</span><span class="qvx-bn">অভূতপূর্ব ফিচার। শীঘ্রই আসছে।</span></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="padding:3px 12px;border-radius:999px;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.3);font-size:0.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a78bfa;"><span class="qvx-en">Coming Soon</span><span class="qvx-bn">শীঘ্রই আসছে</span></span>
+          <a href="pico-z-detail.html" class="btn-ghost" style="padding:9px 20px;font-size:0.82rem;"><span class="qvx-en">Discover Pico Z</span><span class="qvx-bn">Pico Z আবিষ্কার করুন</span></a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       GALLERY — TILT EFFECT
+  ═══════════════════════════════════════════════════ -->
+  <section id="gallery" style="padding:7rem 0;">
+    <div class="container">
+
+      <div style="margin-bottom:3.5rem;">
+        <div class="eyebrow reveal-up"><span class="qvx-en">Gallery</span><span class="qvx-bn">গ্যালারি</span></div>
+        <h2 class="font-display reveal-up" style="font-size:clamp(2rem,4.5vw,3.2rem);font-weight:800;margin-top:0.75rem;letter-spacing:-0.02em;--d:.1s">
+          <span class="qvx-en">Explore the <span style="background:linear-gradient(135deg,var(--qx-accent),var(--qx-accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Collection</span></span>
+          <span class="qvx-bn"><span style="background:linear-gradient(135deg,var(--qx-accent),var(--qx-accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">কালেকশন</span> অন্বেষণ করুন</span>
+        </h2>
+        <p class="reveal-up" style="color:var(--qx-sub);margin-top:0.75rem;font-size:0.95rem;max-width:420px;line-height:1.65;--d:.15s">
+          <span class="qvx-en">Hover to interact. Every angle, every mood — PikoBot has a personality.</span>
+          <span class="qvx-bn">হোভার করে ইন্টারেক্ট করুন। প্রতিটি কোণ, প্রতিটি মেজাজ — PikoBot-এর নিজস্ব ব্যক্তিত্ব আছে।</span>
+        </p>
+      </div>
+
+      <div class="gallery-grid">
+
+        <div class="gallery-card" data-tilt data-tilt-max="6" data-tilt-glare data-tilt-max-glare="0.15">
+          <!-- <img src="/assets/gallery-1.png" alt="PikoBot Classic" loading="lazy"> -->
+          <div class="gallery-img-placeholder" style="background:linear-gradient(145deg,#0d1117,#101820);">🤖</div>
+          <div class="gallery-overlay"><span class="gallery-label"><span class="qvx-en">PikoBot Classic</span><span class="qvx-bn">PikoBot ক্লাসিক</span></span></div>
+        </div>
+
+        <div class="gallery-card" data-tilt data-tilt-max="6" data-tilt-glare data-tilt-max-glare="0.15">
+          <!-- <img src="/assets/gallery-2.png" alt="Expression Mode" loading="lazy"> -->
+          <div class="gallery-img-placeholder" style="background:linear-gradient(145deg,#0a1020,#0d1825);">😊</div>
+          <div class="gallery-overlay"><span class="gallery-label"><span class="qvx-en">Expression Mode</span><span class="qvx-bn">এক্সপ্রেশন মোড</span></span></div>
+        </div>
+
+        <div class="gallery-card" data-tilt data-tilt-max="6" data-tilt-glare data-tilt-max-glare="0.15">
+          <!-- <img src="/assets/gallery-3.png" alt="Focus Timer" loading="lazy"> -->
+          <div class="gallery-img-placeholder" style="background:linear-gradient(145deg,#0d1117,#0a1020);">⏱️</div>
+          <div class="gallery-overlay"><span class="gallery-label"><span class="qvx-en">Focus Timer</span><span class="qvx-bn">ফোকাস টাইমার</span></span></div>
+        </div>
+
+        <div class="gallery-card" data-tilt data-tilt-max="6" data-tilt-glare data-tilt-max-glare="0.15">
+          <!-- <img src="/assets/gallery-4.png" alt="Night Mode" loading="lazy"> -->
+          <div class="gallery-img-placeholder" style="background:linear-gradient(145deg,#080b10,#0a0e18);">🌙</div>
+          <div class="gallery-overlay"><span class="gallery-label"><span class="qvx-en">Night Mode</span><span class="qvx-bn">নাইট মোড</span></span></div>
+        </div>
+
+        <div class="gallery-card" data-tilt data-tilt-max="6" data-tilt-glare data-tilt-max-glare="0.15">
+          <!-- <img src="/assets/gallery-5.png" alt="Companion Mode" loading="lazy"> -->
+          <div class="gallery-img-placeholder" style="background:linear-gradient(145deg,#0d1117,#101525);">💙</div>
+          <div class="gallery-overlay"><span class="gallery-label"><span class="qvx-en">Companion Mode</span><span class="qvx-bn">কম্প্যানিয়ন মোড</span></span></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       VIDEO SECTION
+  ═══════════════════════════════════════════════════ -->
+  <section id="video" style="padding:7rem 0;">
+    <div class="container">
+      <div style="margin-bottom:3rem;text-align:center;">
+        <div class="eyebrow reveal-up" style="justify-content:center;"><span class="qvx-en">See It In Action</span><span class="qvx-bn">কার্যক্রম দেখুন</span></div>
+        <h2 class="font-display reveal-up" style="font-size:clamp(1.8rem,4vw,3rem);font-weight:800;margin-top:0.75rem;letter-spacing:-0.02em;--d:.1s">
+          <span class="qvx-en">Watch PikoBot <span style="background:linear-gradient(135deg,var(--qx-accent),var(--qx-accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Come Alive</span></span>
+          <span class="qvx-bn">PikoBot-কে <span style="background:linear-gradient(135deg,var(--qx-accent),var(--qx-accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">জীবন্ত দেখুন</span></span>
+        </h2>
+      </div>
+
+      <div style="position:relative;" class="reveal-up" style="--d:.2s">
+        <div class="video-glow"></div>
+        <div class="video-wrap">
+          <iframe
+            src="https://www.youtube.com/embed/6ndrZoAlMeg?controls=1&rel=0&modestbranding=1"
+            title="PikoBot by QORVEX Technology BD"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       FAQ
+  ═══════════════════════════════════════════════════ -->
+  <section id="faq" style="padding:7rem 0;">
+    <div class="container">
+      <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:5rem;align-items:start;">
+
+        <!-- Left sticky heading -->
+        <div style="position:sticky;top:120px;">
+          <div class="eyebrow reveal-up">FAQ</div>
+          <h2 class="font-display reveal-up" style="font-size:clamp(1.8rem,3.5vw,2.6rem);font-weight:800;margin-top:0.75rem;letter-spacing:-0.02em;line-height:1.12;--d:.1s">
+            <span class="qvx-en">Frequently<br/>Asked<br/>
+            <span style="background:linear-gradient(135deg,var(--qx-accent),var(--qx-accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Questions</span></span>
+            <span class="qvx-bn">সচরাচর<br/>জিজ্ঞাসিত<br/>
+            <span style="background:linear-gradient(135deg,var(--qx-accent),var(--qx-accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">প্রশ্নাবলি</span></span>
+          </h2>
+          <p class="reveal-up" style="color:var(--qx-sub);font-size:0.85rem;line-height:1.7;margin-top:1rem;max-width:260px;--d:.2s">
+            <span class="qvx-en">Can't find an answer? Reach us via <a href="contact.html" style="color:var(--qx-accent);text-decoration:none;">Contact</a>.</span>
+            <span class="qvx-bn">উত্তর খুঁজে পাচ্ছেন না? <a href="contact.html" style="color:var(--qx-accent);text-decoration:none;">যোগাযোগ</a> করুন।</span>
+          </p>
+        </div>
+
+        <!-- Right accordion -->
+        <div class="reveal-up" id="faqList" style="--d:.15s">
+          <div class="faq-item">
+            <button class="faq-question">
+              <span><span class="qvx-en">What exactly is PikoBot?</span><span class="qvx-bn">PikoBot আসলে কী?</span></span>
+              <div class="faq-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            </button>
+            <div class="faq-answer"><p><span class="qvx-en">PikoBot is a small desk robot that shows emotions, displays short messages, and helps you stay focused using a Pomodoro timer. It's designed to be your calm, expressive desk companion.</span><span class="qvx-bn">PikoBot একটি ছোট ডেস্ক রোবট যা আবেগ প্রকাশ করে, ছোট বার্তা দেখায়, এবং পোমোডোরো টাইমারের মাধ্যমে মনোযোগ ধরে রাখতে সাহায্য করে। এটি আপনার শান্ত ও প্রকাশমুখর ডেস্ক সঙ্গী হিসেবে তৈরি।</span></p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-question">
+              <span><span class="qvx-en">Is PikoBot a smart assistant?</span><span class="qvx-bn">PikoBot কি স্মার্ট অ্যাসিস্ট্যান্ট?</span></span>
+              <div class="faq-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            </button>
+            <div class="faq-answer"><p><span class="qvx-en">No. PikoBot does not listen to conversations or collect personal data. It is designed to be calm, expressive, and distraction-free. Your privacy is our priority.</span><span class="qvx-bn">না। PikoBot কথোপকথন শোনে না বা ব্যক্তিগত তথ্য সংগ্রহ করে না। এটি শান্ত, প্রকাশমুখর এবং মনোযোগ-বিঘ্নহীন হতে ডিজাইন করা হয়েছে। আপনার গোপনীয়তা আমাদের অগ্রাধিকার।</span></p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-question">
+              <span><span class="qvx-en">How does the Pomodoro timer work?</span><span class="qvx-bn">পোমোডোরো টাইমার কীভাবে কাজ করে?</span></span>
+              <div class="faq-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            </button>
+            <div class="faq-answer"><p><span class="qvx-en">PikoBot visually guides you through focus and break sessions. Just tap on its head for 3 seconds and it will start. No loud alarms. No stress. Just gentle reminders.</span><span class="qvx-bn">PikoBot ভিজুয়ালিভাবে ফোকাস ও বিরতির সেশন গাইড করে। মাথায় ৩ সেকেন্ড ট্যাপ করলেই শুরু হবে। জোরে অ্যালার্ম নেই, চাপ নেই — শুধু মৃদু স্মরণ।</span></p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-question">
+              <span><span class="qvx-en">Does PikoBot talk?</span><span class="qvx-bn">PikoBot কি কথা বলে?</span></span>
+              <div class="faq-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            </button>
+            <div class="faq-answer"><p><span class="qvx-en">PikoBot does not use voice. It communicates through expressions and short on-screen messages, keeping your workspace calm and peaceful.</span><span class="qvx-bn">PikoBot ভয়েস ব্যবহার করে না। এটি এক্সপ্রেশন ও ছোট অন-স্ক্রিন বার্তার মাধ্যমে যোগাযোগ করে, আপনার কর্মক্ষেত্রকে শান্ত ও স্নিগ্ধ রাখে।</span></p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-question">
+              <span><span class="qvx-en">Can I use PikoBot all day?</span><span class="qvx-bn">সারাদিন PikoBot ব্যবহার করা যাবে?</span></span>
+              <div class="faq-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            </button>
+            <div class="faq-answer"><p><span class="qvx-en">Yes. PikoBot is designed for low power usage and continuous desk presence. It's built to be your all-day companion.</span><span class="qvx-bn">হ্যাঁ। PikoBot কম বিদ্যুৎ খরচে ক্রমাগত ডেস্কে থাকার জন্য তৈরি। এটি আপনার সারাদিনের সঙ্গী হতে বানানো হয়েছে।</span></p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-question">
+              <span><span class="qvx-en">Is PikoBot difficult to set up?</span><span class="qvx-bn">PikoBot সেটআপ করা কি কঠিন?</span></span>
+              <div class="faq-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            </button>
+            <div class="faq-answer"><p><span class="qvx-en">Not at all. Plug it in, place it on your desk, and it's ready. No complicated setup required.</span><span class="qvx-bn">একদমই না। প্লাগ করুন, ডেস্কে রাখুন, ব্যস শুরু। কোনো জটিল সেটআপ নেই।</span></p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-question">
+              <span><span class="qvx-en">Who is PikoBot for?</span><span class="qvx-bn">PikoBot কার জন্য?</span></span>
+              <div class="faq-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            </button>
+            <div class="faq-answer"><p><span class="qvx-en">Anyone who studies, works or creates at a desk and wants a calmer, more human workspace. Students, professionals, and creators all love PikoBot.</span><span class="qvx-bn">যে কেউ ডেস্কে পড়াশোনা, কাজ বা সৃষ্টিশীল কাজ করেন এবং একটি শান্ত ও মানবিক কর্মপরিবেশ চান। শিক্ষার্থী, পেশাদার ও সৃজনশীল সবাই PikoBot ভালোবাসেন।</span></p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-question">
+              <span><span class="qvx-en">Who makes PikoBot?</span><span class="qvx-bn">PikoBot কে তৈরি করে?</span></span>
+              <div class="faq-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            </button>
+            <div class="faq-answer"><p><span class="qvx-en">PikoBot is designed and built by QORVEX Technology BD, a Bangladeshi startup creating real-life robots inspired by science fiction.</span><span class="qvx-bn">PikoBot ডিজাইন ও তৈরি করে QORVEX Technology BD — একটি বাংলাদেশি স্টার্টআপ যা বিজ্ঞান কল্পকাহিনী অনুপ্রাণিত বাস্তব রোবট তৈরি করছে।</span></p></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Mobile: stack -->
+    <style>@media(max-width:760px){
+      #faq .container > div { grid-template-columns:1fr !important; gap:2rem !important; }
+      #faq .container > div > div:first-child { position:static !important; }
+    }</style>
+  </section>
+
+  <div class="section-divider"></div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════════════ -->
+  <footer style="padding:5rem 0 2.5rem;position:relative;overflow:hidden;">
+
+    <!-- Background glow -->
+    <div style="position:absolute;bottom:-100px;left:50%;transform:translateX(-50%);width:600px;height:300px;background:radial-gradient(ellipse,rgba(0,229,255,.04),transparent 70%);pointer-events:none;"></div>
+
+    <div class="container" style="position:relative;z-index:1;">
+
+      <!-- Top grid -->
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;padding-bottom:3rem;border-bottom:1px solid var(--qx-border);">
+
+        <!-- Brand -->
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;letter-spacing:-0.01em;margin-bottom:0.75rem;">
+            <span style="color:var(--qx-accent);">QOR</span>VEX<span style="color:var(--qx-sub);font-size:0.7rem;font-weight:500;letter-spacing:0.08em;margin-left:6px;">TECHNOLOGY BD</span>
+          </div>
+          <!-- Replace with: <img src="/assets/qorvex-logo.png" alt="QORVEX Technology BD" style="height:32px;margin-bottom:1rem;" /> -->
+          <p style="color:var(--qx-sub);font-size:0.83rem;line-height:1.7;max-width:260px;margin-bottom:1.25rem;">
+            Building future-ready robotics focused on productivity, creativity, and human-technology collaboration.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="#" class="social-btn" aria-label="X / Twitter">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
+            <a href="https://www.facebook.com/share/1K1A88vVYV/" class="social-btn" aria-label="Facebook" target="_blank" rel="noopener">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+            </a>
+            <a href="https://www.instagram.com/xenon.industries" class="social-btn" aria-label="Instagram" target="_blank" rel="noopener">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+            </a>
+            <a href="https://youtube.com/@xenon.industries" class="social-btn" aria-label="YouTube" target="_blank" rel="noopener">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div>
+          <h4 style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--qx-text);margin-bottom:1rem;">Quick Links</h4>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;">
+            <li><a href="index.html" class="footer-link">Home</a></li>
+            <li><a href="about.html" class="footer-link">About Us</a></li>
+            <li><a href="features.html" class="footer-link">Features</a></li>
+            <li><a href="contact.html" class="footer-link">Contact</a></li>
+          </ul>
+        </div>
+
+        <!-- Products -->
+        <div>
+          <h4 style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--qx-text);margin-bottom:1rem;">Products</h4>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;">
+            <li><a href="#products" class="footer-link">PikoBot Transparent</a></li>
+            <li><a href="#products" class="footer-link">PikoBot Classic</a></li>
+            <li><a href="#products" class="footer-link">PikoBot B&amp;W</a></li>
+            <li><a href="pico-z-detail.html" class="footer-link" style="color:var(--qx-accent);">Pico Z ↗</a></li>
+          </ul>
+        </div>
+
+        <!-- Legal -->
+        <div>
+          <h4 style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--qx-text);margin-bottom:1rem;">Legal</h4>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;">
+            <li><a href="privacy-policy.html" class="footer-link">Privacy Policy</a></li>
+            <li><a href="privacy-policy.html" class="footer-link">Terms of Service</a></li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- Bottom bar -->
+      <div style="padding-top:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <p style="color:var(--qx-sub);font-size:0.78rem;">
+          © 2025 QORVEX Technology BD. All rights reserved.
+        </p>
+        <p style="color:var(--qx-muted);font-size:0.72rem;letter-spacing:0.04em;">
+          Designed &amp; built in Bangladesh 🇧🇩
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Mobile: stack footer grid -->
+    <style>@media(max-width:760px){
+      footer .container > div:first-child { grid-template-columns:1fr 1fr !important; gap:2rem !important; }
+      footer .container > div:first-child > div:first-child { grid-column:span 2 !important; }
+    }
+    @media(max-width:440px){
+      footer .container > div:first-child { grid-template-columns:1fr !important; }
+      footer .container > div:first-child > div:first-child { grid-column:span 1 !important; }
+    }</style>
+  </footer>
+
+
+  <!-- Back to top -->
+  <button id="back-to-top" aria-label="Back to top">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       JAVASCRIPT — no external animation libraries needed
+  ═══════════════════════════════════════════════════ -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+      // ── Scroll progress ──────────────────────────────
+      const progressBar = document.getElementById('scroll-progress');
+      window.addEventListener('scroll', () => {
+        const pct = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
+        progressBar.style.width = pct + '%';
+      }, { passive: true });
+
+      // ── Back to top ──────────────────────────────────
+      const btt = document.getElementById('back-to-top');
+      window.addEventListener('scroll', () => {
+        btt.classList.toggle('visible', window.scrollY > 500);
+      }, { passive: true });
+      btt.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+      // ── FAQ accordion ────────────────────────────────
+      document.querySelectorAll('.faq-item').forEach(item => {
+        item.querySelector('.faq-question').addEventListener('click', () => {
+          const isActive = item.classList.contains('active');
+          document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
+          if (!isActive) item.classList.add('active');
+        });
+      });
+
+      // ── IntersectionObserver scroll reveal ───────────
+      // Replaces GSAP ScrollTrigger — works reliably on all devices without CDN
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const delay = getComputedStyle(entry.target).getPropertyValue('--d').trim();
+            if (delay) entry.target.style.transitionDelay = delay;
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+      document.querySelectorAll('.reveal-up, .reveal-left').forEach(el => observer.observe(el));
+
+      // ── Smooth anchor scrolling ───────────────────────
+      document.querySelectorAll('a[href^="#"]').forEach(a => {
+        a.addEventListener('click', e => {
+          const target = document.querySelector(a.getAttribute('href'));
+          if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+        });
+      });
+    });
+  </script>
+
+ 
+
+  <script src="shell.js"></script>
+</body>
+</html>
