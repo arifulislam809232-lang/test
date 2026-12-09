@@ -6,7 +6,12 @@ const MQTT_HOST = 'q6f1fda8.ala.asia-southeast1.emqxsl.com';
 const WSS_URL   = `wss://${MQTT_HOST}:8084/mqtt`;
 const PATTERNS  = ['Classic Beep', 'Heavy Sleeper', 'Escalating Pulse', 'Rapid Burst', 'Gentle Wake'];
 const DAY_LABELS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি']; // bit0 = Sun
-const LS_KEY = 'qvx_quad_conn';
+const LS_LAST = 'qvx_quad_last_device'; // শুধু ডিভাইস আইডি মনে রাখি, পাসওয়ার্ড নয়
+
+/* Supabase (Main site) — anon key পাবলিক, সুরক্ষা RLS দিয়ে */
+const SUPABASE_URL = 'https://ydiqmuwusriwjhgmvrpi.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaXFtdXd1c3Jpd2poZ212cnBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNDA1MDgsImV4cCI6MjA5NjkxNjUwOH0.uRVR42S9ugEQk5W4ivIZODFDa9lXp3j5rKnwvMhehkk';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const $ = (id) => document.getElementById(id);
 let client = null;
@@ -14,6 +19,9 @@ let base = '';
 let state = null;
 let stateAt = 0;
 let devOnline = false;
+let devices = [];
+let currentUserId; // undefined = সেশন এখনো চেক হয়নি
+let selectedItemId = null;
 const dirty = { auto: false, cool: false, pr: false, alarms: {} };
 
 /* ───────── টুলস ───────── */
@@ -37,25 +45,25 @@ function normalizeId(v) {
 }
 
 /* ───────── কানেক্ট ───────── */
-function connect() {
-  const dev = $('inDevice').value, pass = $('inPass').value;
-  // ইউজারনেম ফাঁকা থাকলে ডিভাইসের ClientID-ই ইউজারনেম (ফার্মওয়্যারের মতো)
-  const user = $('inUser').value.trim() || (dev.trim() ? normalizeId(dev) : '');
-  if (!dev.trim() || !user || !pass) return toast('Device ID, ইউজারনেম ও পাসওয়ার্ড দাও', true);
+function connectDevice(item) {
+  const id = normalizeId(item.device_name);  // ডিভাইস আইডি = MQTT ইউজারনেম (একই মান)
+  const user = id;
+  const pass = item.pass;
+  if (!pass) return toast('এই ডিভাইসের পাসওয়ার্ড সেট করা নেই', true);
 
-  const id = normalizeId(dev);
+  if (client) { client.removeAllListeners(); client.end(true); client = null; }
+  state = null;
+  dirty.auto = dirty.cool = dirty.pr = false;
+  dirty.alarms = {};
+  setDevice(false);
+
   base = `qvx/${id}`;
-
-  if ($('inRemember').checked) {
-    localStorage.setItem(LS_KEY, JSON.stringify({ dev, user, pass }));
-  } else {
-    localStorage.removeItem(LS_KEY);
-  }
-
-  if (client) client.end(true);
+  selectedItemId = item.id;
+  try { localStorage.setItem(LS_LAST, item.id); } catch (_) {}
+  markSelected();
   setConn('সংযোগ হচ্ছে…', false);
 
-  client = mqtt.connect(WSS_URL, {
+  const c = client = mqtt.connect(WSS_URL, {
     clientId: 'qvx-web-' + Math.random().toString(16).slice(2, 10),
     username: user,
     password: pass,
@@ -64,22 +72,23 @@ function connect() {
     connectTimeout: 10000,
   });
 
-  client.on('connect', () => {
+  c.on('connect', () => {
+    if (c !== client) return;
     setConn('ব্রোকার: যুক্ত', true);
-    $('btnConnect').hidden = true;
     $('btnDisconnect').hidden = false;
-    client.subscribe([`${base}/status`, `${base}/state`, `${base}/ack`], { qos: 1 }, (err, granted) => {
+    c.subscribe([`${base}/status`, `${base}/state`, `${base}/ack`], { qos: 1 }, (err, granted) => {
       if (err) return toast('সাবস্ক্রাইব ব্যর্থ: ' + err.message, true);
       if ((granted || []).some((g) => g.qos === 128)) {
         toast('সাবস্ক্রাইব অনুমতি নেই (EMQX ACL চেক করো)', true);
       }
     });
   });
-  client.on('reconnect', () => setConn('পুনরায় সংযোগ…', false));
-  client.on('close', () => { setConn('ব্রোকার: বিচ্ছিন্ন', false); setDevice(false); });
-  client.on('error', (e) => toast('MQTT ত্রুটি: ' + (e.message || e), true));
+  c.on('reconnect', () => { if (c === client) setConn('পুনরায় সংযোগ…', false); });
+  c.on('close', () => { if (c === client) { setConn('ব্রোকার: বিচ্ছিন্ন', false); setDevice(false); } });
+  c.on('error', (e) => { if (c === client) toast('MQTT ত্রুটি: ' + (e.message || e), true); });
 
-  client.on('message', (topic, payload) => {
+  c.on('message', (topic, payload) => {
+    if (c !== client) return;
     const msg = payload.toString();
     if (topic === `${base}/status`) {
       setDevice(msg === 'online');
@@ -95,9 +104,9 @@ function connect() {
   });
 }
 function disconnect() {
-  if (client) client.end(true);
-  client = null; state = null;
-  $('btnConnect').hidden = false;
+  if (client) { client.removeAllListeners(); client.end(true); }
+  client = null; state = null; selectedItemId = null;
+  markSelected();
   $('btnDisconnect').hidden = true;
   setConn('ব্রোকার: বিচ্ছিন্ন', false);
   setDevice(false);
@@ -334,8 +343,10 @@ setInterval(tick, 1000);
 
 /* ───────── ইভেন্ট ───────── */
 function bind() {
-  $('btnConnect').onclick = connect;
   $('btnDisconnect').onclick = disconnect;
+  $('btnGoogle').onclick = signInGoogle;
+  $('btnSignOut').onclick = signOut;
+  $('btnReload').onclick = loadDevices;
   $('btnDismiss').onclick = () => send({ cmd: 'dismiss_alarm' });
   $('btnUpdate').onclick = () => {
     if (confirm('ফার্মওয়্যার আপডেট ইনস্টল করবে?')) send({ cmd: 'install_update' });
@@ -382,11 +393,86 @@ buildAuto();
 bind();
 setDevice(false);
 
-try {
-  const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-  if (saved) {
-    $('inDevice').value = saved.dev || '';
-    $('inUser').value = saved.user || '';
-    $('inPass').value = saved.pass || '';
+/* ───────── Google সাইন ইন ও ডিভাইস তালিকা ───────── */
+async function signInGoogle() {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + location.pathname },
+  });
+  if (error) toast('সাইন ইন ব্যর্থ: ' + error.message, true);
+}
+async function signOut() {
+  disconnect();
+  await sb.auth.signOut();
+}
+
+function isQuadName(n) {
+  return /^AscendNodeQuad-/i.test(n) || /^[0-9A-F:]{12,17}$/i.test(n); // ক্লায়েন্ট আইডি বা শুধু MAC
+}
+
+async function loadDevices() {
+  if (!currentUserId) return;
+  $('devHint').textContent = 'ডিভাইস লোড হচ্ছে…';
+  const { data, error } = await sb
+    .from('owned_items')
+    .select('id,item_id,product_name,device_name,pass,status')
+    .eq('user_id', currentUserId)      // অ্যাডমিন হলেও শুধু নিজের ডিভাইস
+    .eq('status', 'active')
+    .not('device_name', 'is', null)
+    .order('owned_since', { ascending: false });
+  if (error) {
+    $('devHint').textContent = '';
+    return toast('ডিভাইস লোড ব্যর্থ: ' + error.message, true);
   }
-} catch (_) {}
+  devices = (data || []).filter((d) => d.device_name && isQuadName(d.device_name));
+  renderDevices();
+
+  // একটাই ডিভাইস থাকলে (বা আগেরবার যেটা ব্যবহার করেছিলে) অটো কানেক্ট
+  if (!client && devices.length) {
+    let last = null;
+    try { last = localStorage.getItem(LS_LAST); } catch (_) {}
+    const pick = devices.length === 1 ? devices[0] : devices.find((d) => d.id === last);
+    if (pick) connectDevice(pick);
+  }
+}
+
+function renderDevices() {
+  const box = $('devList');
+  box.textContent = '';
+  devices.forEach((d) => {
+    const b = document.createElement('button');
+    b.className = 'dev-item';
+    b.dataset.id = d.id;
+    b.disabled = !d.pass;
+    const t = document.createElement('b');
+    t.textContent = d.product_name || 'Ascend Node Quad';
+    const s = document.createElement('small');
+    s.textContent = d.device_name + (d.pass ? '' : ' — পাসওয়ার্ড সেট নেই');
+    b.append(t, s);
+    b.onclick = () => connectDevice(d);
+    box.appendChild(b);
+  });
+  $('devHint').textContent = devices.length ? '' : 'এই অ্যাকাউন্টে কোনো Node Quad ডিভাইস পাওয়া যায়নি।';
+  markSelected();
+}
+function markSelected() {
+  document.querySelectorAll('.dev-item').forEach((el) =>
+    el.classList.toggle('sel', el.dataset.id === selectedItemId));
+}
+
+function onSession(session) {
+  const uid = session ? session.user.id : null;
+  if (uid === currentUserId && (uid === null || devices.length || $('devHint').textContent)) return; // একই ইউজার, আবার লোড লাগবে না
+  currentUserId = uid;
+  $('loginCard').hidden = !!uid;
+  $('devCard').hidden = !uid;
+  if (uid) {
+    $('userEmail').textContent = session.user.email || '';
+    setTimeout(loadDevices, 0);   // কলব্যাকের ভেতরে সরাসরি await করা যাবে না
+  } else {
+    devices = [];
+    $('devList').textContent = '';
+    disconnect();
+  }
+}
+sb.auth.onAuthStateChange((_ev, session) => onSession(session));
