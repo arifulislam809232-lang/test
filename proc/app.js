@@ -1,6 +1,7 @@
 /* Ascend Node Pro v10.00 — MQTT কন্ট্রোল পেজ
  * টপিক: qvx/AscendNodePro-<MAC>/{status,state,cmd,ack}
- * ব্রাউজার থেকে EMQX Cloud-এ WebSocket TLS (8084) দিয়ে কানেক্ট হয়। */
+ * ব্রাউজার থেকে EMQX Cloud-এ WebSocket TLS (8084) দিয়ে কানেক্ট হয়।
+ * Device name + MQTT password are read from the Supabase `linked_devices` table. */
 
 const MQTT_HOST = 'q6f1fda8.ala.asia-southeast1.emqxsl.com';
 const WSS_URL   = `wss://${MQTT_HOST}:8084/mqtt`;
@@ -14,6 +15,9 @@ const LS_LAST = 'qvx_pro_last_device'; // শুধু ডিভাইস আই
 const SUPABASE_URL = 'https://ydiqmuwusriwjhgmvrpi.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaXFtdXd1c3Jpd2poZ212cnBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNDA1MDgsImV4cCI6MjA5NjkxNjUwOH0.uRVR42S9ugEQk5W4ivIZODFDa9lXp3j5rKnwvMhehkk';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* Device source table (previously owned_items) */
+const DEVICE_TABLE = 'linked_devices';
 
 const $ = (id) => document.getElementById(id);
 let client = null;
@@ -415,28 +419,42 @@ function isProDevice(d) {
   return /^[0-9A-F:]{12,17}$/i.test(n) && /pro/i.test(d.product_name || '');
 }
 
+/* Map a linked_devices row to the shape the rest of the page uses.
+ * Fallback column names are accepted so a naming difference does not break the page. */
+function mapLinkedRow(r) {
+  return {
+    id: r.id,
+    device_name: r.device_name ?? r.device_id ?? null,
+    pass: r.pass ?? r.password ?? null,
+    product_name: r.product_name ?? r.device_type ?? '',
+    status: r.status,
+    sortAt: r.linked_at || r.created_at || '',
+  };
+}
+
 async function loadDevices() {
   if (!currentUserId) return;
   $('devHint').textContent = 'ডিভাইস লোড হচ্ছে…';
   const { data, error } = await sb
-    .from('owned_items')
-    .select('id,item_id,product_name,device_name,pass,status')
-    .eq('user_id', currentUserId)      // অ্যাডমিন হলেও শুধু নিজের ডিভাইস
-    .eq('status', 'active')
-    .not('device_name', 'is', null)
-    .order('owned_since', { ascending: false });
+    .from(DEVICE_TABLE)
+    .select('*')
+    .eq('user_id', currentUserId);     // only this user's linked devices (even for admins)
   if (error) {
     $('devHint').textContent = '';
     return toast('ডিভাইস লোড ব্যর্থ: ' + error.message, true);
   }
-  devices = (data || []).filter(isProDevice);
+  devices = (data || [])
+    .map(mapLinkedRow)
+    .filter((d) => d.device_name && (d.status == null || d.status === 'active'))
+    .filter(isProDevice)
+    .sort((a, b) => String(b.sortAt).localeCompare(String(a.sortAt)));   // newest first
   renderDevices();
 
   // একটাই ডিভাইস থাকলে (বা আগেরবার যেটা ব্যবহার করেছিলে) অটো কানেক্ট
   if (!client && devices.length) {
     let last = null;
     try { last = localStorage.getItem(LS_LAST); } catch (_) {}
-    const pick = devices.length === 1 ? devices[0] : devices.find((d) => d.id === last);
+    const pick = devices.length === 1 ? devices[0] : devices.find((d) => String(d.id) === last);
     if (pick) connectDevice(pick);
   }
 }
@@ -462,7 +480,7 @@ function renderDevices() {
 }
 function markSelected() {
   document.querySelectorAll('.dev-item').forEach((el) =>
-    el.classList.toggle('sel', el.dataset.id === selectedItemId));
+    el.classList.toggle('sel', el.dataset.id === String(selectedItemId)));
 }
 
 function onSession(session) {
