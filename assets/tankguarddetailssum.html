@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tank Guard History</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<script>
+  // Apply the saved theme before first paint (same as the other app pages)
+  (function () {
+    var saved = localStorage.getItem('ascend_theme') || 'qvx';
+    document.documentElement.setAttribute('data-theme', saved);
+  })();
+</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
+input, select, textarea { -webkit-user-select: text; user-select: text; }
+body { min-height: 100vh; padding: 0; }
+.container { width: 100%; max-width: 450px; margin: 0 auto; padding: calc(74px + env(safe-area-inset-top, 0px)) 12px calc(92px + env(safe-area-inset-bottom, 0px)) 12px; }
+
+/* ── Header (same as the dashboard) ── */
+.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--text); white-space: nowrap; }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.status { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); padding: 4px 10px; border-radius: 20px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; border: 1px solid color-mix(in srgb, var(--success) 22%, transparent); white-space: nowrap; }
+.status.offline { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
+.header-devname { font-size: 12px; font-weight: 600; color: var(--text-dim); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px; border-radius: 20px; background: var(--input-bg); border: 1px solid var(--border); }
+.header-gear { width: 34px; height: 34px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; cursor: pointer; padding: 0; }
+.header-gear svg { width: 18px; height: 18px; }
+.header-gear:active { transform: scale(0.92); opacity: 0.8; }
+.header-gear.spin svg { animation: tg-spin .8s linear infinite; }
+.header-back { width: 34px; height: 34px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; }
+.header-back svg { width: 18px; height: 18px; }
+@keyframes tg-spin { to { transform: rotate(360deg); } }
+
+/* ── Shared components ── */
+:root { --r-card: 20px; }
+.glass-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-card); padding: 18px; margin-bottom: 12px; }
+.section-title { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin: 25px 0 12px 5px; }
+.section-title:first-child { margin-top: 6px; }
+.hint { font-size: 11px; color: var(--text-dim); line-height: 1.5; }
+.readout { font-size: 11.5px; font-weight: 600; color: var(--accent); min-height: 16px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+
+/* ── Range selector ── */
+.seg { display: flex; padding: 3px; gap: 2px; border-radius: 16px; border: 1px solid var(--border); background: var(--input-bg); margin-bottom: 4px; }
+.seg button { flex: 1; border: none; background: transparent; color: var(--text-dim); font-family: inherit; font-size: 13px; font-weight: 700; padding: 10px 0; border-radius: 13px; cursor: pointer; }
+.seg button.is-active { background: var(--accent); color: #fff; }
+
+/* ── Banner ── */
+.alarm-banner { display: flex; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 18px; padding: 14px 16px; margin: 12px 0 0; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+.alarm-banner:active { transform: scale(0.98); }
+.alarm-banner span { color: var(--danger); font-weight: 700; font-size: 13px; }
+.alarm-banner i { color: var(--danger); font-size: 12px; }
+.alarm-banner.info { background: color-mix(in srgb, var(--warn) 15%, transparent); border-color: color-mix(in srgb, var(--warn) 30%, transparent); cursor: default; }
+.alarm-banner.info:active { transform: none; }
+.alarm-banner.info span { color: var(--warn); }
+
+/* ── KPI tiles ── */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.mini-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mini-card .mc-icon { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-size: 14px; }
+.mini-card b { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; display: block; white-space: nowrap; }
+.mini-card b small { font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: 0; margin-left: 2px; }
+.mini-card span.l { font-size: 11px; color: var(--text-dim); font-weight: 600; display: block; margin-top: 2px; }
+.mini-card.warn { border-color: color-mix(in srgb, var(--danger) 35%, transparent); cursor: pointer; }
+.mini-card.warn .mc-icon { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
+.mini-card.warn b { color: var(--danger); }
+.mini-card.good .mc-icon { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.mini-card.warn:active { transform: scale(0.97); }
+
+/* ── Charts ── */
+.tg-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.tg-svg text { font-family: system-ui, 'Roboto', sans-serif; font-size: 10px; fill: var(--text-dim); }
+.tg-svg .grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 4; }
+.tg-svg .hit { fill: transparent; cursor: pointer; }
+.tg-svg .selbg { fill: transparent; pointer-events: none; }
+.tg-svg g.is-sel > .selbg { fill: color-mix(in srgb, var(--accent) 16%, transparent); }
+.empty-chart { text-align: center; padding: 22px 0; font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+
+.donut-wrap { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.donut { width: 150px; height: 150px; flex-shrink: 0; }
+.donut-num { font-weight: 800; fill: var(--text); font-variant-numeric: tabular-nums; }
+.donut-cap { font-size: 7.5px; font-weight: 700; fill: var(--text-dim); letter-spacing: .08em; text-transform: uppercase; }
+.legend { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 140px; }
+.legend-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-dim); font-weight: 600; }
+.legend-row b { color: var(--text); font-weight: 700; margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+/* ── Day details ── */
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.day-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+.day-btn:disabled { opacity: .35; cursor: default; }
+.day-btn:not(:disabled):active { transform: scale(0.92); }
+.day-input { font-family: inherit; font-size: 14px; font-weight: 600; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); min-width: 0; outline: none; width: 100%; }
+.day-input:focus { border-color: var(--accent); }
+.day-nav { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.day-title { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; margin: 2px 0; }
+.day-up { font-size: 11px; color: var(--text-dim); }
+.day-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.dv-item { border: 1px solid var(--border); border-radius: 14px; padding: 11px 12px; background: var(--input-bg); min-width: 0; }
+.dv-label { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.dv-val { font-size: 19px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.dv-sub { font-size: 11px; color: var(--text-dim); margin-top: 3px; line-height: 1.4; }
+.dv-item.warn { border-color: color-mix(in srgb, var(--danger) 35%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.dv-item.warn .dv-val { color: var(--danger); }
+.day-sec { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 10px 2px; }
+.mode-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--border); margin-bottom: 12px; }
+.mode-bar span { display: block; height: 100%; }
+.notes { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.notes li { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; line-height: 1.55; color: var(--text-dim); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--input-bg); }
+.notes li i { color: var(--accent); margin-top: 3px; width: 14px; text-align: center; flex-shrink: 0; }
+.notes li.bad { border-color: color-mix(in srgb, var(--danger) 30%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); color: var(--danger); }
+.notes li.bad i { color: var(--danger); }
+
+/* ── Energy & cost ── */
+.field { display: block; margin-bottom: 12px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+.field .day-input { margin-top: 6px; font-size: 15px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.en-kwh { font-size: 19px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.en-kwh small { font-size: 11px; font-weight: 600; color: var(--text-dim); margin-left: 4px; letter-spacing: 0; }
+.en-cost { font-weight: 700; font-size: 14px; color: var(--accent); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+/* ── Daily history list ── */
+.hrow { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.hrow:last-child { border: 0; padding-bottom: 0; }
+.hrow:first-child { padding-top: 0; }
+.hrow:active { opacity: .7; }
+.hrow.is-sel .h-date { color: var(--accent); }
+.h-main { flex: 1; min-width: 0; }
+.h-date { font-size: 13px; font-weight: 700; }
+.h-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-val { text-align: right; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.h-val small { display: block; font-size: 11px; font-weight: 600; color: var(--text-dim); margin-top: 2px; }
+.badge-dry { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+
+/* ── States ── */
+.state { text-align: center; padding: 56px 12px; color: var(--text-dim); }
+.state i { font-size: 38px; color: var(--text-dim); opacity: .6; margin-bottom: 16px; display: block; }
+.state h3 { font-size: 17px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+.state p { font-size: 13px; line-height: 1.65; max-width: 320px; margin: 0 auto; }
+.primary-btn { width: 100%; padding: 15px; background: var(--accent); border: none; border-radius: 18px; color: white; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 18px; font-family: inherit; }
+.primary-btn:active { transform: scale(0.97); opacity: 0.85; }
+.sk { position: relative; overflow: hidden; background: var(--input-bg); border-radius: 18px; margin-bottom: 10px; }
+.sk::after { content: ''; position: absolute; inset: 0; background: transparent; }
+@keyframes tg-shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+/* ── Bottom sheet ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal-box { width: 100%; max-width: 450px; max-height: 82vh; overflow-y: auto; background: var(--bg-card, #1c1c1e); background-color: var(--bg); border: 1px solid var(--border); border-radius: 24px 24px 0 0; padding: 20px; padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)); }
+.modal-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.modal-title-row h3 { font-size: 16px; font-weight: 700; }
+.modal-close { width: 30px; height: 30px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; }
+.modal-close svg { width: 16px; height: 16px; }
+.modal-sum { font-size: 12.5px; color: var(--text-dim); line-height: 1.55; margin-bottom: 12px; }
+</style>
+<link rel="stylesheet" href="lite.css">
+</head>
+<body class="qvx-themed-body">
+
+<header class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="header-back" aria-label="Back" onclick="qvxGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></button>
+      <div class="header-title">TANK HISTORY</div>
+    </div>
+    <div class="header-right">
+      <div class="status" id="conStatus">● SYNCING</div>
+      <button type="button" class="header-gear" id="refreshBtn" aria-label="Refresh" onclick="refresh(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></button>
+    </div>
+  </div>
+</header>
+
+<div class="container"><div id="root"></div></div>
+
+<!-- Bottom sheet (dry run dates) -->
+<div class="modal-overlay" id="dlg" onclick="if(event.target===this) closeDlg()">
+  <div class="modal-box">
+    <div class="modal-title-row">
+      <h3 id="dlgTitle"></h3>
+      <button type="button" class="modal-close" aria-label="Close" onclick="closeDlg()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div id="dlgBody"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Config ----------
+  var SB_URL = 'https://ydiqmuwusriwjhgmvrpi.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaXFtdXd1c3Jpd2poZ212cnBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNDA1MDgsImV4cCI6MjA5NjkxNjUwOH0.uRVR42S9ugEQk5W4ivIZODFDa9lXp3j5rKnwvMhehkk'; // anon (public) key
+  var HIST_URL = SB_URL + '/rest/v1/rpc/get_tank_guard_daily';  // full daily rows (see the SQL note delivered with this file)
+  var RUN_URL  = SB_URL + '/rest/v1/rpc/get_tank_pump_run';     // fallback: run hours only (already exists)
+
+  var RANGES = [7, 30, 90];
+  var MAX_DAYS = 90;
+  var REFRESH_MS = 60 * 1000;
+  var KW_PER_HP = 0.7457;   // 1 mechanical HP = 745.7 W
+  var CURRENCIES = { BDT: '\u09F3', USD: '$', INR: '\u20B9', EUR: '\u20AC', GBP: '\u00A3', SAR: 'SAR', AED: 'AED' };
+  var COLORS = { auto: 'var(--accent)', semi: 'color-mix(in srgb, var(--accent) 45%, transparent)', manual: 'var(--warn)', water: 'var(--accent)', run: 'var(--success)', level: 'color-mix(in srgb, var(--accent) 65%, transparent)' };
+  var LS_RANGE = 'qvx_tgh_range', LS_ENERGY = 'qvx_tgh_energy';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var root = $('root');
+  var state = { id: '', all: [], rows: [], days: 30, sel: null, busy: false, limited: false, loaded: false,
+                energy: { devices: {}, last: { rate: '', cur: 'BDT' } } };
+
+  // ---------- Helpers ----------
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function nf(n, d) { d = d || 0; return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function fmtHours(h) {
+    var m = Math.round((Number(h) || 0) * 60);
+    if (m <= 0) return '0m';
+    var hh = Math.floor(m / 60), mm = m % 60;
+    return hh ? (hh + 'h ' + (mm ? mm + 'm' : '')).trim() : mm + 'm';
+  }
+  function fmtSec(s) { return fmtHours((Number(s) || 0) / 3600); }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(str, n) { var p = str.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10); }
+  function fmtDay(str) { var p = str.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); }
+  function fmtWkDay(str) { var p = str.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); }
+  function fmtLongDay(str) { var p = str.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+  function niceMax(max) {
+    if (!(max > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(max))), f = max / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function cleanId(v) { v = String(v || '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase(); return v.length === 12 ? v : ''; }
+  function setCon(txt, off) { var e = $('conStatus'); e.textContent = '\u25CF ' + txt; e.classList.toggle('offline', !!off); }
+  function num(r, k) { return Number(r[k]) || 0; }
+
+  // ---------- Device connection (IP and password come from the main app) ----------
+  function conn() { var q = function (k) { return localStorage.getItem(k) || ''; }; return { ip: q('ascend_host') || q('ascend_ip'), key: q('ascend_key') }; /* mDNS hostname আগে (স্থির পরিচয়), না থাকলে IP */ }
+  async function api(p, q) {
+    var c = conn();
+    if (!c.ip) return { ok: false, error: 'Device not reachable' };
+    var u = new URLSearchParams(q || {}).toString();
+    try {
+      // mDNS আগে → IP ফলব্যাক → দুটোই ফেইল করলে অটো-সিংক (QVX.net, app.js)
+      var r = await QVX.net.req(QVX.net.active(), '/' + p + (u ? '?' + u : ''), { timeout: 6000 });
+      return r.status == 401 ? { ok: false, error: 'Wrong password' } : await r.json();
+    } catch (e) { return { ok: false, error: 'Device not reachable' }; }
+  }
+
+  // Device ID (12 hex chars, no colons): cached value, then the app's device record, then the device status JSON
+  async function findDeviceId() {
+    var active = localStorage.getItem('qvx_active_device') || '';
+    var ck = 'qvx_tgh_id_' + active;
+    var id = cleanId(lsGet(ck));
+    if (id) return id;
+    try {
+      var d = QVX.find(active) || {};
+      var cand = [d.device_id, d.deviceId, d.mac, d.product_id, d.productId, d.id, active];
+      for (var i = 0; i < cand.length; i++) { id = cleanId(cand[i]); if (id) break; }
+    } catch (e) {}
+    if (!id) {
+      var s = await api('status');
+      if (s && s.ok) id = cleanId(s.device_id || s.deviceId || s.mac || s.id);
+    }
+    if (id) lsSet(ck, id);
+    return id;
+  }
+
+  // ---------- Data ----------
+  function normalize(r) {
+    return {
+      date: String(r.date || '').slice(0, 10),
+      liters_filled: num(r, 'liters_filled'), run_hours: num(r, 'run_hours'), fill_count: num(r, 'fill_count'), dry_runs: num(r, 'dry_runs'),
+      auto_sec: num(r, 'auto_sec'), semi_sec: num(r, 'semi_sec'), manual_sec: num(r, 'manual_sec'),
+      min_pct: num(r, 'min_pct'), max_pct: num(r, 'max_pct'), updated_at: r.updated_at || ''
+    };
+  }
+  async function post(url, body) {
+    var r = await fetch(url, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+  async function fetchRows() {
+    var body = { p_device_id: state.id, p_from: addDays(todayStr(), -(MAX_DAYS - 1)), p_to: todayStr() };
+    try {
+      var list = await post(HIST_URL, body);
+      state.limited = false;
+      return list.map(normalize);
+    } catch (e) {
+      // Fallback: run hours only, until the full-history function exists on the server
+      var list2 = await post(RUN_URL, body);
+      state.limited = true;
+      return list2.map(normalize);
+    }
+  }
+  function applyRange() {
+    var since = addDays(todayStr(), -(state.days - 1)), today = todayStr();
+    state.rows = state.all.filter(function (r) { return r.date >= since && r.date <= today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  }
+  function series() {
+    var map = {}, out = [], start = addDays(todayStr(), -(state.days - 1));
+    state.rows.forEach(function (r) { map[r.date] = r; });
+    for (var i = 0; i < state.days; i++) { var d = addDays(start, i); out.push({ date: d, row: map[d] || null }); }
+    return out;
+  }
+
+  // ---------- Charts ----------
+  function axisLabels(days, W, L, R, H, step) {
+    var n = days.length, s = '';
+    [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i, k) {
+      var anchor = k === 0 ? 'start' : k === 2 ? 'end' : 'middle';
+      var x = k === 0 ? L : k === 2 ? W - R : L + i * step + step / 2;
+      s += '<text x="' + x + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">' + fmtDay(days[i].date) + '</text>';
+    });
+    return s;
+  }
+  function barChart(id, days, pick, color, unit, dec) {
+    var vals = days.map(function (d) { return d.row ? Number(pick(d.row)) || 0 : 0; });
+    if (vals.reduce(function (a, b) { return a + b; }, 0) <= 0) return '<div class="empty-chart">No data in this period</div>';
+    var W = 400, H = 170, L = 32, R = 4, T = 8, B = 22, iw = W - L - R, ih = H - T - B;
+    var max = niceMax(Math.max.apply(null, vals)), n = days.length, step = iw / n, bw = Math.max(1.5, step * 0.68);
+    var s = '<svg class="tg-svg" viewBox="0 0 ' + W + ' ' + H + '" data-ro="' + id + '" role="img">';
+    for (var g = 0; g <= 4; g++) {
+      var y = T + ih - ih * g / 4;
+      s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>';
+      s += '<text x="' + (L - 5) + '" y="' + (y + 3) + '" text-anchor="end">' + nf(max * g / 4, max < 10 ? 1 : 0) + '</text>';
+    }
+    days.forEach(function (d, i) {
+      var v = vals[i], h = ih * v / max, x = L + i * step + (step - bw) / 2;
+      var ro = fmtDay(d.date) + ' \u2014 ' + (d.row ? nf(v, dec) + ' ' + unit : 'no data');
+      s += '<g data-act="day" data-v="' + d.date + '" data-ro-text="' + esc(ro) + '">';
+      s += '<rect class="selbg" x="' + (L + i * step) + '" y="' + T + '" width="' + step + '" height="' + ih + '" rx="3"/>';
+      s += '<rect class="hit" x="' + (L + i * step) + '" y="' + T + '" width="' + step + '" height="' + ih + '"/>';
+      if (v > 0) s += '<rect x="' + x + '" y="' + (T + ih - h) + '" width="' + bw + '" height="' + Math.max(h, 1.5) + '" rx="' + Math.min(3, bw / 2) + '" fill="' + color + '"/>';
+      s += '</g>';
+    });
+    return s + axisLabels(days, W, L, R, H, step) + '</svg>';
+  }
+  function levelChart(id, days) {
+    if (!days.some(function (d) { return d.row && d.row.max_pct > 0; })) return '<div class="empty-chart">No level data in this period</div>';
+    var W = 400, H = 170, L = 32, R = 4, T = 8, B = 22, iw = W - L - R, ih = H - T - B;
+    var n = days.length, step = iw / n, bw = Math.max(1.5, step * 0.68);
+    function Y(p) { return T + ih - ih * p / 100; }
+    var s = '<svg class="tg-svg" viewBox="0 0 ' + W + ' ' + H + '" data-ro="' + id + '" role="img">';
+    [0, 25, 50, 75, 100].forEach(function (p) {
+      s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(p) + '" y2="' + Y(p) + '"/>';
+      s += '<text x="' + (L - 5) + '" y="' + (Y(p) + 3) + '" text-anchor="end">' + p + '%</text>';
+    });
+    days.forEach(function (d, i) {
+      var r = d.row, x = L + i * step + (step - bw) / 2, ok = r && r.max_pct > 0;
+      var ro = fmtDay(d.date) + ' \u2014 ' + (ok ? nf(r.min_pct, 0) + '% to ' + nf(r.max_pct, 0) + '%' : 'no data');
+      s += '<g data-act="day" data-v="' + d.date + '" data-ro-text="' + esc(ro) + '">';
+      s += '<rect class="selbg" x="' + (L + i * step) + '" y="' + T + '" width="' + step + '" height="' + ih + '" rx="3"/>';
+      s += '<rect class="hit" x="' + (L + i * step) + '" y="' + T + '" width="' + step + '" height="' + ih + '"/>';
+      if (ok) {
+        var y1 = Y(r.max_pct), y2 = Y(r.min_pct);
+        s += '<rect x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(y2 - y1, 3) + '" rx="' + Math.min(3, bw / 2) + '" fill="' + COLORS.level + '"/>';
+      }
+      s += '</g>';
+    });
+    return s + axisLabels(days, W, L, R, H, step) + '</svg>';
+  }
+  function donut(a, sm, m) {
+    var tot = a + sm + m, r = 56, SW = 14, C = 2 * Math.PI * r, off = 0;
+    var parts = [['Auto', a, COLORS.auto], ['Semi-auto', sm, COLORS.semi], ['Manual', m, COLORS.manual]];
+    var svg = '<svg class="donut" viewBox="0 0 140 140" role="img"><circle cx="70" cy="70" r="' + r + '" fill="none" stroke="var(--border)" stroke-width="' + SW + '"/>';
+    if (tot > 0) parts.forEach(function (p) {
+      if (p[1] <= 0) return;
+      var len = p[1] / tot * C;
+      svg += '<circle cx="70" cy="70" r="' + r + '" fill="none" stroke="' + p[2] + '" stroke-width="' + SW + '" stroke-dasharray="' + len + ' ' + (C - len) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 70 70)"/>';
+      off += len;
+    });
+    var label = fmtSec(tot), fs = Math.max(9, Math.min(18, Math.floor(84 / label.length * 10) / 10));
+    svg += '<text class="donut-num" x="70" y="63.5" dy=".35em" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(label) + '</text>' +
+      '<text class="donut-cap" x="70" y="' + (72.5 + fs / 2) + '" dy=".35em" text-anchor="middle">Total run</text></svg>';
+    var legend = parts.map(function (p) {
+      var pct = tot > 0 ? Math.round(p[1] / tot * 100) : 0;
+      return '<div class="legend-row"><span class="sw" style="background:' + p[2] + '"></span>' + p[0] + '<b>' + esc(fmtSec(p[1])) + ' \u00B7 ' + pct + '%</b></div>';
+    }).join('');
+    return '<div class="donut-wrap">' + svg + '<div class="legend">' + legend + '</div></div>';
+  }
+
+  // ---------- Energy & cost (settings stay in this browser only) ----------
+  function loadEnergy() {
+    var s = { devices: {}, last: { rate: '', cur: 'BDT' } };
+    try {
+      var o = JSON.parse(lsGet(LS_ENERGY) || 'null');
+      if (o && typeof o === 'object') {
+        if (o.devices && typeof o.devices === 'object') s.devices = o.devices;
+        if (o.last && typeof o.last === 'object') s.last = { rate: o.last.rate == null ? '' : o.last.rate, cur: o.last.cur || 'BDT' };
+      }
+    } catch (e) {}
+    return s;
+  }
+  function saveEnergy() { lsSet(LS_ENERGY, JSON.stringify(state.energy)); }
+  function energyRaw() {
+    var d = state.energy.devices[state.id] || {}, l = state.energy.last;
+    return { hp: d.hp != null ? String(d.hp) : '', rate: d.rate != null ? String(d.rate) : String(l.rate == null ? '' : l.rate), cur: d.cur || l.cur || 'BDT' };
+  }
+  function energyCfg() {
+    var r = energyRaw(), hp = parseFloat(r.hp), rate = parseFloat(r.rate);
+    return { hp: hp > 0 ? Math.min(hp, 1000) : 0, rate: rate > 0 ? rate : 0, cur: CURRENCIES[r.cur] ? r.cur : 'BDT' };
+  }
+  function rowHours(r) { var s = r.auto_sec + r.semi_sec + r.manual_sec; return r.run_hours || s / 3600; }
+  function money(v, cur) { return (CURRENCIES[cur] || cur) + ' ' + nf(v, 2); }
+  function energyOf(hours, c) { var kwh = c.hp * KW_PER_HP * hours; return { kwh: kwh, cost: c.rate > 0 ? kwh * c.rate : null }; }
+  function hoursSince(n) {
+    var since = addDays(todayStr(), -(n - 1)), end = todayStr(), h = 0, cnt = 0;
+    state.all.forEach(function (r) { if (r.date >= since && r.date <= end) { h += rowHours(r); cnt++; } });
+    return { hours: h, days: cnt };
+  }
+  function energyTile(label, sub, hours, c) {
+    var e = energyOf(hours, c);
+    return '<div class="dv-item"><div class="dv-label">' + label + '</div><div class="en-kwh">' + nf(e.kwh, 2) + '<small>kWh</small></div>' +
+      '<div class="en-cost">' + (e.cost == null ? '\u2014' : esc(money(e.cost, c.cur))) + '</div><div class="dv-sub">' + sub + '</div></div>';
+  }
+  function energyForm() {
+    var r = energyRaw();
+    var opts = Object.keys(CURRENCIES).map(function (k) {
+      var sym = CURRENCIES[k];
+      return '<option value="' + k + '"' + (k === r.cur ? ' selected' : '') + '>' + k + (sym !== k ? ' (' + sym + ')' : '') + '</option>';
+    }).join('');
+    return '<div class="field-row">' +
+      '<label class="field">Pump power (HP)<input id="tgEnHp" type="number" class="day-input" data-act="en-hp" min="0" max="1000" step="any" inputmode="decimal" placeholder="e.g. 1" value="' + esc(r.hp) + '"></label>' +
+      '<label class="field">Price per kWh<input id="tgEnRate" type="number" class="day-input" data-act="en-rate" min="0" step="any" inputmode="decimal" placeholder="e.g. 8.00" value="' + esc(r.rate) + '"></label></div>' +
+      '<label class="field">Currency<select id="tgEnCur" class="day-input" data-act="en-cur">' + opts + '</select></label>';
+  }
+  function renderEnergy() {
+    var out = $('tgEnergyOut');
+    if (!out) return;
+    var c = energyCfg();
+    if (!(c.hp > 0)) { out.innerHTML = '<div class="empty-chart">Enter your pump power (HP) to see energy use and cost.</div>'; return; }
+    var selRow = null;
+    state.all.forEach(function (r) { if (r.date === state.sel) selRow = r; });
+    var tiles = energyTile('Selected day', esc(fmtDay(state.sel)) + (selRow ? ' \u00B7 ' + esc(fmtHours(rowHours(selRow))) + ' run' : ' \u00B7 no record'), selRow ? rowHours(selRow) : 0, c);
+    RANGES.forEach(function (n) {
+      var s = hoursSince(n);
+      tiles += energyTile('Last ' + n + ' days', esc(fmtHours(s.hours)) + ' run \u00B7 ' + s.days + '/' + n + ' days', s.hours, c);
+    });
+    out.innerHTML = '<div class="day-grid" style="margin-top:4px">' + tiles + '</div>' + (c.rate > 0 ? '' : '<div class="hint" style="margin-top:10px">Enter the price per kWh to see the cost.</div>');
+  }
+  function setEnergy(field, value) {
+    if (!state.id) return;
+    var d = state.energy.devices[state.id] || (state.energy.devices[state.id] = {});
+    d[field] = value;
+    if (field === 'rate' || field === 'cur') state.energy.last[field] = value;
+    saveEnergy();
+    renderEnergy();
+    renderDay();
+  }
+
+  // ---------- Day details ----------
+  function dayItem(label, val, sub, cls) {
+    return '<div class="dv-item ' + (cls || '') + '"><div class="dv-label">' + label + '</div><div class="dv-val">' + val + '</div>' + (sub ? '<div class="dv-sub">' + sub + '</div>' : '') + '</div>';
+  }
+  function renderDay() {
+    var box = $('tgDay');
+    if (!box || !state.sel) return;
+    var date = state.sel, r = null;
+    state.rows.forEach(function (x) { if (x.date === date) r = x; });
+    var start = addDays(todayStr(), -(state.days - 1)), end = todayStr();
+
+    var html = '<div class="day-head"><div class="day-nav">' +
+      '<button type="button" class="day-btn" data-act="dayprev" aria-label="Previous day"' + (date <= start ? ' disabled' : '') + '><i class="fa-solid fa-chevron-left"></i></button>' +
+      '<input type="date" class="day-input" data-act="daypick" value="' + esc(date) + '" min="' + start + '" max="' + end + '" aria-label="Select date">' +
+      '<button type="button" class="day-btn" data-act="daynext" aria-label="Next day"' + (date >= end ? ' disabled' : '') + '><i class="fa-solid fa-chevron-right"></i></button>' +
+      '</div></div><div class="day-title">' + esc(fmtLongDay(date)) + '</div>';
+
+    if (!r) {
+      html += '<div class="empty-chart">' + (date === end ? "Today's summary is uploaded after midnight." : 'No record for this day. The device may have been offline, or no summary was uploaded.') + '</div>';
+      box.innerHTML = html;
+      return;
+    }
+    var liters = r.liters_filled, fills = r.fill_count, dry = r.dry_runs;
+    var a = r.auto_sec, sm = r.semi_sec, m = r.manual_sec, sec = a + sm + m;
+    var hrs = r.run_hours || sec / 3600, hasLvl = r.max_pct > 0;
+    var upTs = r.updated_at ? new Date(r.updated_at) : null;
+    if (upTs && !isNaN(upTs)) html += '<div class="day-up">Summary uploaded ' + esc(upTs.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</div>';
+
+    var ec = energyCfg(), en = energyOf(hrs, ec);
+    html += '<div class="day-grid">' +
+      dayItem('Water filled', state.limited ? '\u2014' : nf(liters, 0) + ' L', '') +
+      dayItem('Pump runtime', esc(fmtHours(hrs)), '') +
+      dayItem('Fill cycles', state.limited ? '\u2014' : nf(fills, 0), '') +
+      dayItem('Avg per fill', fills ? nf(liters / fills, 0) + ' L' : '\u2014', '') +
+      dayItem('Dry runs', state.limited ? '\u2014' : nf(dry, 0), dry ? 'Pump stopped automatically' : (state.limited ? '' : 'None detected'), dry ? 'warn' : '') +
+      dayItem('Tank level', hasLvl ? nf(r.min_pct, 0) + '\u2013' + nf(r.max_pct, 0) + '%' : '\u2014', 'Lowest to highest') +
+      dayItem('Energy used', ec.hp > 0 ? nf(en.kwh, 2) + ' kWh' : '\u2014', ec.hp > 0 ? 'Estimated' : 'Set pump HP below') +
+      dayItem('Energy cost', en.cost == null ? '\u2014' : esc(money(en.cost, ec.cur)), en.cost == null ? (ec.hp > 0 ? 'Set price per kWh below' : '') : 'Estimated') +
+      '</div>';
+
+    var parts = [['Auto', a, COLORS.auto], ['Semi-auto', sm, COLORS.semi], ['Manual', m, COLORS.manual]];
+    if (sec > 0) {
+      html += '<div class="day-sec">Operating modes</div><div class="mode-bar">' +
+        parts.map(function (p) { return p[1] > 0 ? '<span style="width:' + (p[1] / sec * 100) + '%;background:' + p[2] + '"></span>' : ''; }).join('') +
+        '</div><div class="legend">' +
+        parts.map(function (p) { return '<div class="legend-row"><span class="sw" style="background:' + p[2] + '"></span>' + p[0] + '<b>' + esc(fmtSec(p[1])) + ' \u00B7 ' + Math.round(p[1] / sec * 100) + '%</b></div>'; }).join('') + '</div>';
+    }
+
+    var act = state.rows.filter(function (x) { return x.liters_filled > 0; });
+    var avg = act.length ? act.reduce(function (t, x) { return t + x.liters_filled; }, 0) / act.length : 0;
+    var notes = [];
+    if (dry > 0) notes.push(['fa-triangle-exclamation', 'bad', nf(dry, 0) + (dry === 1 ? ' dry run was' : ' dry runs were') + ' detected. The pump was stopped automatically \u2014 check your water source.']);
+    if (hrs <= 0) {
+      notes.push(['fa-power-off', '', 'The pump did not run on this day.']);
+    } else {
+      if (m > 0) notes.push(['fa-hand', '', 'Manual mode was used for ' + fmtSec(m) + '. Sensors are ignored in manual mode, so the pump does not stop automatically.']);
+      if (liters > 0 && act.length > 1 && avg > 0) {
+        var diff = Math.round((liters - avg) / avg * 100);
+        if (Math.abs(diff) >= 10) notes.push(['fa-chart-line', '', 'Water filled was ' + Math.abs(diff) + '% ' + (diff > 0 ? 'above' : 'below') + ' the average of ' + nf(avg, 0) + ' L per active day in this period.']);
+      }
+    }
+    if (hasLvl) notes.push(['fa-droplet', '', 'Tank level ranged from ' + nf(r.min_pct, 0) + '% to ' + nf(r.max_pct, 0) + '% during the day.']);
+    if (notes.length) {
+      html += '<div class="day-sec">What happened</div><ul class="notes">' +
+        notes.map(function (n) { return '<li class="' + n[1] + '"><i class="fa-solid ' + n[0] + '"></i><span>' + esc(n[2]) + '</span></li>'; }).join('') + '</ul>';
+    }
+    box.innerHTML = html;
+  }
+
+  function paintSel() {
+    root.querySelectorAll('[data-act="day"]').forEach(function (el) { el.classList.toggle('is-sel', el.getAttribute('data-v') === state.sel); });
+  }
+  function selectDay(d, scroll) {
+    if (!d) return;
+    var start = addDays(todayStr(), -(state.days - 1)), end = todayStr();
+    if (d < start) d = start;
+    if (d > end) d = end;
+    state.sel = d;
+    paintSel(); renderDay(); renderEnergy();
+    if (scroll) { var c = $('tgDay'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }
+
+  // ---------- Bottom sheet: dry run history ----------
+  window.closeDlg = function () { $('dlg').classList.remove('show'); };
+  function showDryRuns() {
+    var list = state.rows.filter(function (r) { return r.dry_runs > 0; }).slice().reverse();
+    var total = list.reduce(function (t, r) { return t + r.dry_runs; }, 0);
+    $('dlgTitle').textContent = 'Dry run history';
+    var body;
+    if (!list.length) {
+      body = '<div class="empty-chart">No dry runs were recorded in the last ' + state.days + ' days.</div>';
+    } else {
+      body = '<div class="modal-sum">' + nf(total, 0) + (total === 1 ? ' dry run' : ' dry runs') + ' on ' + list.length + (list.length === 1 ? ' day' : ' days') + ' in the last ' + state.days + ' days. Tap a date to open that day.</div>' +
+        list.map(function (r) {
+          var sub = 'Runtime ' + fmtHours(rowHours(r)) + ' \u00B7 ' + nf(r.fill_count, 0) + (r.fill_count === 1 ? ' fill' : ' fills') + (r.max_pct > 0 ? ' \u00B7 Level ' + nf(r.min_pct, 0) + '\u2013' + nf(r.max_pct, 0) + '%' : '');
+          return '<div class="hrow" data-act="dryday" data-v="' + esc(r.date) + '"><div class="h-main"><div class="h-date">' + esc(fmtWkDay(r.date)) + '</div><div class="h-sub">' + esc(sub) + '</div></div>' +
+            '<span class="badge-dry">' + nf(r.dry_runs, 0) + (r.dry_runs === 1 ? ' dry run' : ' dry runs') + '</span></div>';
+        }).join('') +
+        '<div class="hint" style="margin-top:12px">The device reports daily totals, so the exact time of a dry run is not recorded.</div>';
+    }
+    $('dlgBody').innerHTML = body;
+    $('dlg').classList.add('show');
+  }
+
+  // ---------- Render ----------
+  function skeleton() {
+    var k = ''; for (var i = 0; i < 6; i++) k += '<div class="sk" style="height:112px"></div>';
+    root.innerHTML = '<div class="sk" style="height:46px"></div><div class="stat-grid">' + k + '</div><div class="sk" style="height:230px"></div>';
+  }
+  function stateBox(icon, title, text, btn) {
+    root.innerHTML = '<div class="state"><i class="fa-solid ' + icon + '"></i><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' + (btn || '') + '</div>';
+  }
+  function kpi(icon, label, val, unit, sub, cls, attrs) {
+    return '<div class="mini-card ' + (cls || '') + '"' + (attrs || '') + '><div class="mc-icon"><i class="fa-solid ' + icon + '"></i></div>' +
+      '<div><b>' + val + (unit ? '<small>' + unit + '</small>' : '') + '</b><span class="l">' + label + '</span><span class="l" style="font-weight:500;opacity:.85">' + sub + '</span></div></div>';
+  }
+  function card(title, id, body) {
+    return '<div class="glass-card"><div class="hint" style="font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">' + title + '</div>' +
+      (id ? '<div class="readout" id="ro-' + id + '">Tap a bar to open that day</div>' : '') + body + '</div>';
+  }
+
+  function render() {
+    if (!state.id) {
+      stateBox('fa-droplet-slash', 'Device not identified', 'Open the Tank Guard dashboard once while connected to the device, so its ID can be read. Then come back to this page.',
+        '<button type="button" class="primary-btn" onclick="refresh(false)">Try again</button>');
+      return;
+    }
+    if (!state.all.length) {
+      stateBox('fa-droplet-slash', 'No history yet', 'Once your Tank Guard uploads its first daily summary (every day at 12 AM), the statistics will appear here.',
+        '<button type="button" class="primary-btn" onclick="refresh(false)">Refresh</button>');
+      return;
+    }
+    var days = series(), rows = state.rows, firstDay = days[0].date, lastDay = days[days.length - 1].date;
+    if (!state.sel || state.sel < firstDay || state.sel > lastDay) state.sel = rows.length ? rows[rows.length - 1].date : lastDay;
+
+    var sum = function (k) { return rows.reduce(function (a, r) { return a + r[k]; }, 0); };
+    var liters = sum('liters_filled'), hours = sum('run_hours'), fills = sum('fill_count'), dry = sum('dry_runs');
+    var auto = sum('auto_sec'), semi = sum('semi_sec'), manual = sum('manual_sec');
+    if (!hours) hours = (auto + semi + manual) / 3600;
+    var activeDays = rows.filter(function (r) { return r.liters_filled > 0; }).length;
+    var avg = activeDays ? liters / activeDays : 0;
+    var lvlRows = rows.filter(function (r) { return r.max_pct > 0; });
+    var last = lvlRows.length ? lvlRows[lvlRows.length - 1] : null;
+    var low = lvlRows.length ? Math.min.apply(null, lvlRows.map(function (r) { return r.min_pct; })) : null;
+    var high = lvlRows.length ? Math.max.apply(null, lvlRows.map(function (r) { return r.max_pct; })) : null;
+
+    var seg = '<div class="seg">' + RANGES.map(function (d) { return '<button type="button" class="' + (d === state.days ? 'is-active' : '') + '" data-act="range" data-v="' + d + '">' + d + ' days</button>'; }).join('') + '</div>';
+
+    var notice = state.limited ? '<div class="alarm-banner info"><span>Showing pump runtime only. Full history needs the server function get_tank_guard_daily.</span></div>' : '';
+    var dryBanner = (!state.limited && dry > 0) ? '<div class="alarm-banner" data-act="dryinfo"><span>' + nf(dry, 0) + (dry === 1 ? ' dry run' : ' dry runs') + ' in the last ' + state.days + ' days</span><i class="fa-solid fa-chevron-right"></i></div>' : '';
+
+    var kpis = '<div class="section-title">Summary</div><div class="stat-grid">' +
+      kpi('fa-droplet', 'Water filled', state.limited ? '\u2014' : nf(liters, 0), state.limited ? '' : 'L', state.limited ? 'Not available' : 'Avg ' + nf(avg, 0) + ' L / active day') +
+      kpi('fa-gauge-high', 'Pump runtime', esc(fmtHours(hours)), '', 'Last ' + state.days + ' days') +
+      kpi('fa-arrows-rotate', 'Fill cycles', state.limited ? '\u2014' : nf(fills, 0), '', state.limited ? 'Not available' : (fills ? 'Avg ' + nf(fills / state.days, 1) + ' per day' : 'No fills recorded')) +
+      (dry > 0 && !state.limited
+        ? kpi('fa-triangle-exclamation', 'Dry runs', nf(dry, 0), '', 'Tap for dates', 'warn', ' data-act="dryinfo" role="button"')
+        : kpi('fa-triangle-exclamation', 'Dry runs', state.limited ? '\u2014' : '0', '', state.limited ? 'Not available' : 'None detected', state.limited ? '' : 'good')) +
+      kpi('fa-layer-group', 'Tank level', last ? nf(last.min_pct, 0) + '\u2013' + nf(last.max_pct, 0) : '\u2014', last ? '%' : '', last ? 'Latest day (' + esc(fmtDay(last.date)) + ')' : 'No level data') +
+      kpi('fa-arrows-up-down', 'Level range', low === null ? '\u2014' : nf(low, 0) + '\u2013' + nf(high, 0), low === null ? '' : '%', 'Lowest to highest') +
+      '</div>';
+
+    var charts = '<div class="section-title">Charts</div>' +
+      (state.limited ? '' : card('Water filled per day (L)', 'water', barChart('water', days, function (r) { return r.liters_filled; }, COLORS.water, 'L', 0))) +
+      card('Pump runtime per day (h)', 'run', barChart('run', days, function (r) { return r.run_hours; }, COLORS.run, 'h', 2)) +
+      (state.limited ? '' : card('Operating modes', '', donut(auto, semi, manual)) + card('Tank level range per day', 'level', levelChart('level', days)));
+
+    var dayCard = '<div class="section-title">Day details</div><div class="glass-card" id="tgDay"></div>';
+
+    var energy = '<div class="section-title">Energy &amp; cost</div><div class="glass-card">' + energyForm() + '<div id="tgEnergyOut"></div>' +
+      '<div class="hint" style="margin-top:12px">Estimate = HP \u00D7 0.7457 kW \u00D7 pump runtime. Actual use depends on load and motor efficiency. Settings are saved on this phone only.</div></div>';
+
+    var list = rows.slice().reverse().map(function (r) {
+      var sub = state.limited ? 'Pump runtime only' : nf(r.fill_count, 0) + (r.fill_count === 1 ? ' fill' : ' fills') + (r.max_pct > 0 ? ' \u00B7 Level ' + nf(r.min_pct, 0) + '\u2013' + nf(r.max_pct, 0) + '%' : '');
+      return '<div class="hrow" data-act="day" data-v="' + esc(r.date) + '"><div class="h-main"><div class="h-date">' + esc(fmtWkDay(r.date)) + '</div><div class="h-sub">' + esc(sub) + '</div></div>' +
+        (r.dry_runs > 0 && !state.limited ? '<span class="badge-dry">' + nf(r.dry_runs, 0) + ' dry</span>' : '') +
+        '<div class="h-val">' + (state.limited ? esc(fmtHours(rowHours(r))) : nf(r.liters_filled, 0) + ' L') + '<small>' + (state.limited ? '&nbsp;' : esc(fmtHours(rowHours(r)))) + '</small></div></div>';
+    }).join('');
+    var history = '<div class="section-title">Daily history</div><div class="glass-card">' + (list || '<div class="empty-chart">No records in this period</div>') + '</div>';
+
+    root.innerHTML = seg + notice + dryBanner + kpis + charts + dayCard + energy + history;
+    renderDay(); renderEnergy(); paintSel();
+  }
+
+  // ---------- Actions ----------
+  function cacheKey() { return 'qvx_tgh_cache_' + state.id; }
+  async function refresh(silent) {
+    // Do not rebuild the page while the user is typing or has a picker open
+    var ae = document.activeElement;
+    if (silent && ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
+    if (state.busy) return;
+    state.busy = true;
+    var btn = $('refreshBtn'); btn.classList.add('spin');
+    try {
+      if (!state.id) state.id = await findDeviceId();
+      if (!state.id) { state.all = []; state.rows = []; setCon('No device', true); render(); return; }
+      if (!silent && !state.loaded) {
+        // Show the cached copy immediately while the fresh data loads
+        try {
+          var c = JSON.parse(lsGet(cacheKey()) || 'null');
+          if (c && c.rows && c.rows.length) { state.all = c.rows; state.limited = !!c.limited; applyRange(); render(); }
+          else skeleton();
+        } catch (e) { skeleton(); }
+      }
+      state.all = await fetchRows();
+      state.loaded = true;
+      lsSet(cacheKey(), JSON.stringify({ at: Date.now(), limited: state.limited, rows: state.all }));
+      applyRange();
+      setCon('Updated', false);
+      render();
+    } catch (e) {
+      setCon('Offline', true);
+      if (!state.all.length) {
+        stateBox('fa-circle-exclamation', 'Could not load data', 'Check your internet connection and try again.',
+          '<button type="button" class="primary-btn" onclick="refresh(false)">Retry</button>');
+      }
+    } finally { state.busy = false; btn.classList.remove('spin'); }
+  }
+  window.refresh = refresh;
+
+  root.addEventListener('click', function (e) {
+    var ro = e.target.closest('[data-ro-text]');
+    if (ro) {
+      var svg = ro.closest('svg'), out = svg && $('ro-' + svg.getAttribute('data-ro'));
+      if (out) out.textContent = ro.getAttribute('data-ro-text');
+    }
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act'), v = el.getAttribute('data-v');
+    if (act === 'day') selectDay(v, true);
+    else if (act === 'dryinfo') showDryRuns();
+    else if (act === 'dayprev') selectDay(addDays(state.sel, -1), false);
+    else if (act === 'daynext') selectDay(addDays(state.sel, 1), false);
+    else if (act === 'range') { state.days = Number(v); lsSet(LS_RANGE, String(state.days)); applyRange(); state.sel = null; render(); }
+  });
+  $('dlg').addEventListener('click', function (e) {
+    var row = e.target.closest('[data-act="dryday"]');
+    if (row) { var d = row.getAttribute('data-v'); window.closeDlg(); selectDay(d, true); }
+  });
+  root.addEventListener('change', function (e) {
+    var el = e.target.closest('[data-act="daypick"]');
+    if (el && el.value) selectDay(el.value, false);
+    var cur = e.target.closest('[data-act="en-cur"]');
+    if (cur) setEnergy('cur', cur.value);
+  });
+  root.addEventListener('input', function (e) {
+    var a = e.target.getAttribute && e.target.getAttribute('data-act');
+    if (a === 'en-hp') setEnergy('hp', e.target.value);
+    else if (a === 'en-rate') setEnergy('rate', e.target.value);
+  });
+
+  // ---------- Boot ----------
+  state.energy = loadEnergy();
+  var saved = Number(lsGet(LS_RANGE));
+  if (RANGES.indexOf(saved) >= 0) state.days = saved;
+  skeleton();
+  refresh(false);
+  setInterval(function () { if (!document.hidden && state.id) refresh(true); }, REFRESH_MS);
+})();
+</script>
+<!-- Bottom navigation, same as the other app pages -->
+<script>QVX.nav('');</script>
+<script src="lock.js"></script>
+<script>
+// Back button: always go to the Tank Guard dashboard
+function qvxGoBack() {
+  location.href = 'tankguarddashboard.html';
+}
+</script>
+</body>
+</html>

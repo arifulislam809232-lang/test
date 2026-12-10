@@ -1,0 +1,204 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css"><script src="app.js"></script><title>QORVEX Home</title><style>
+/* প্রোমো ব্যানার স্লাইডার — বাটন নেই, শুধু স্লাইড/অটো-স্লাইড */
+.promo{position:relative;margin:18px 0 8px}
+.promo[hidden]{display:none}
+.promo-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none;border-radius:20px;-webkit-overflow-scrolling:touch}
+.promo-track::-webkit-scrollbar{display:none}
+.promo-slide{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:16/7;background:var(--input-bg)}
+.promo-slide img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.promo-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.promo-dots span{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.6)}
+.promo-dots span.on{width:16px;border-radius:4px;background:#fff}
+
+/* ── Time + Weather কার্ড ── */
+.glance{margin:4px 0 4px;padding:18px 18px 14px;border-radius:24px;color:#fff;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18);background:linear-gradient(135deg,#0ea5e9,#2563eb);transition:background .6s}
+.glance.morning{background:linear-gradient(135deg,#f97316,#ec4899)}
+.glance.day{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
+.glance.evening{background:linear-gradient(135deg,#7c3aed,#db2777)}
+.glance.night{background:linear-gradient(135deg,#0f172a,#312e81)}
+.glance::before,.glance::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.1);pointer-events:none}
+.glance::before{width:170px;height:170px;right:-50px;top:-70px}
+.glance::after{width:110px;height:110px;left:-30px;bottom:-60px}
+.g-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:relative;z-index:1}
+.g-time{font-size:38px;font-weight:700;line-height:1.1;letter-spacing:-.5px}
+.g-date{font-size:13px;opacity:.85;margin-top:4px}
+.g-wx{text-align:right}
+.g-wx i{font-size:30px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+.g-temp{font-size:28px;font-weight:700;line-height:1.1;margin-top:2px}
+.g-desc{font-size:12px;opacity:.9;margin-top:2px}
+.g-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;position:relative;z-index:1}
+.g-chip{background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:14px;padding:8px 6px;text-align:center;font-size:11px}
+.g-chip i{display:block;font-size:14px;margin-bottom:3px;opacity:.9}
+.g-chip b{display:block;font-size:13px;font-weight:600}
+.g-place{margin-top:10px;font-size:12px;opacity:.85;position:relative;z-index:1}
+.hero{margin-bottom:0;padding-bottom:0}
+</style>
+</head>
+<body class="qvx-themed-body">
+<main class="wrap">
+  <div class="hero"><small id="greet"></small></div>
+  <div class="glance day" id="glance">
+    <div class="g-top">
+      <div><div class="g-time" id="gTime">--:--</div><div class="g-date" id="gDate"></div></div>
+      <div class="g-wx"><i class="fa-solid fa-cloud-sun" id="gIcon"></i><div class="g-temp" id="gTemp">--°</div><div class="g-desc" id="gDesc">Loading…</div></div>
+    </div>
+    <div class="g-chips">
+      <div class="g-chip"><i class="fa-solid fa-temperature-half"></i><b id="gFeel">--</b>Feels like</div>
+      <div class="g-chip"><i class="fa-solid fa-droplet"></i><b id="gHum">--</b>Humidity</div>
+      <div class="g-chip"><i class="fa-solid fa-wind"></i><b id="gWind">--</b>Wind</div>
+    </div>
+    <div class="g-place"><i class="fa-solid fa-location-dot"></i> <span id="gPlace"></span> · <span id="gHL"></span></div>
+  </div>
+  <div class="sec">My devices <a href="devices.html">See all</a></div>
+  <div class="grid" id="grid"></div>
+  <div class="promo" id="promo" hidden><div class="promo-track" id="promoTrack"></div><div class="promo-dots" id="promoDots"></div></div>
+</main>
+<script>
+QVX.header('');
+QVX.nav('home');
+// সম্ভাষণ ফোনের সময় অনুযায়ী — ড্যাশবোর্ডের (updateGreeting) নিয়মই: ৫–১২ Morning, ১২–৫ Afternoon, ৫–৮ Evening, বাকিটা (রাত ৮ – ভোর ৫) Night
+function greetNow() {
+  var h = new Date().getHours();
+  var g = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 20 ? 'Good evening' : 'Good night';
+  // User Profile-এ দেওয়া Nick Name থাকলে সম্ভাষণের পাশে দেখাবে (যেমন: Good morning Arif)
+  var u = (QVX.user && QVX.user.get()) || {}, nick = (u.nickname || '').trim();
+  return nick ? g + ' ' + nick : g;
+}
+document.getElementById('greet').textContent = greetNow();
+setInterval(function () { document.getElementById('greet').textContent = greetNow(); }, 60000); // পেজ খোলা থাকলেও সময় বদলালে আপডেট
+// ডিভাইসের তালিকা অ্যাকাউন্ট (linked_devices) থেকে আসে — সাইন ইন শেষ হলে আঁকা হয়
+QVX.ready(function () {
+  var D = QVX.list(), grid = document.getElementById('grid');
+  if (!D.length) {
+    grid.outerHTML = '<div class="empty"><b>No devices yet</b>Devices linked to your Qorvex account will appear here automatically.</div>';
+    return;
+  }
+  grid.innerHTML = D.slice(0, 2).map(function (d) {
+    var t = QVX.T[d.type] || QVX.T.pro;
+    return '<div class="card off" id="c-' + d.id + '" onclick="QVX.open(\'' + d.id + '\')"><span class="dot"></span><div class="ic"><i class="fa-solid ' + t.i + '"></i></div><div><b>' + QVX.esc(d.name) + '</b><span class="s">' + QVX.esc(d.room || t.s) + '</span></div></div>';
+  }).join('');
+  function paint(id, s) { var c = document.getElementById('c-' + id); if (c) c.className = 'card ' + s; }
+  D.slice(0, 2).forEach(function (d) { QVX.ping(d).then(function (s) { paint(d.id, s); }); });
+  window.addEventListener('qvx-presence', function (e) { paint(e.detail.id, e.detail.online ? 'on' : 'off'); }); // অনলাইন/অফলাইন বদলালে সাথে সাথে
+});
+</script><script>
+// ── প্রোমো ব্যানার: সুপাবেজের promo_banners টেবিল থেকে লোড ──────────────────
+var SB_URL = 'https://ydiqmuwusriwjhgmvrpi.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaXFtdXd1c3Jpd2poZ212cnBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNDA1MDgsImV4cCI6MjA5NjkxNjUwOH0.uRVR42S9ugEQk5W4ivIZODFDa9lXp3j5rKnwvMhehkk';  // anon (public) key
+var PROMO_MS = 4000;                               // কত মিলিসেকেন্ড পর পর অটো-স্লাইড
+(function () {
+  var box = document.getElementById('promo'), track = document.getElementById('promoTrack'), dots = document.getElementById('promoDots');
+  var timer = null, pausedUntil = 0, count = 0;
+  function cur() { var w = track.clientWidth || 1; return Math.round(track.scrollLeft / w); }
+  function render(list) {
+    clearInterval(timer);
+    if (!list || !list.length) { box.hidden = true; return; }
+    count = list.length;
+    track.innerHTML = list.map(function (b) { return '<div class="promo-slide"><img src="' + QVX.esc(b.image_url) + '" alt="" draggable="false" loading="lazy" decoding="async"></div>'; }).join('');
+    dots.innerHTML = list.map(function (_, k) { return '<span' + (k ? '' : ' class="on"') + '></span>'; }).join('');
+    box.hidden = false;
+    track.scrollLeft = 0;
+    if (count > 1) timer = setInterval(tick, PROMO_MS);
+  }
+  function tick() {
+    if (document.hidden || Date.now() < pausedUntil) return;
+    var n = (cur() + 1) % count;
+    track.scrollTo({ left: n * track.clientWidth, behavior: 'smooth' });
+  }
+  // ইউজার হাত দিলে কিছুক্ষণ অটো-স্লাইড থামবে
+  ['pointerdown', 'touchstart', 'wheel'].forEach(function (ev) {
+    track.addEventListener(ev, function () { pausedUntil = Date.now() + 6000; }, { passive: true });
+  });
+  track.addEventListener('scroll', function () {
+    var k = cur(), d = dots.children;
+    for (var i = 0; i < d.length; i++) d[i].className = i === k ? 'on' : '';
+  }, { passive: true });
+
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem('qvx_promo') || 'null'); } catch (e) {}
+  if (cached) render(cached);                      // আগের ব্যানার সাথে সাথে দেখাও
+    fetch(SB_URL + '/rest/v1/promo_banners?select=image_url&active=eq.true&order=sort_order.asc', {
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+  }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (list) {
+    var next = JSON.stringify(list);
+    if (next === JSON.stringify(cached)) return;   // বদলায়নি হলে রিরেন্ডার নয়
+    try { localStorage.setItem('qvx_promo', next); } catch (e) {}
+    render(list);
+  }).catch(function () {});                        // অফলাইনে ক্যাশ করা ব্যানারই থাকবে
+})();
+</script>
+<script>
+// ── ঘড়ি + আবহাওয়া (Open-Meteo, কোনো API key লাগে না) ──
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var glance = $('glance');
+
+  // Area selected in Settings (QVX.areaKey) — falls back to the first area (Rangpur)
+  function area() {
+    var k = QVX.areaKey();
+    var a = QVX.AREAS.filter(function (x) { return x.key === k; })[0] || QVX.AREAS[0];
+    return { lat: a.lat, lon: a.lon, name: a.label };
+  }
+
+  function clock() {
+    var n = new Date(), h = n.getHours();
+    $('gTime').textContent = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    $('gDate').textContent = n.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    glance.className = 'glance ' + (h >= 5 && h < 11 ? 'morning' : h < 17 && h >= 11 ? 'day' : h >= 17 && h < 20 ? 'evening' : 'night');
+  }
+  (function tickClock() { clock(); setTimeout(tickClock, 60000 - (Date.now() % 60000) + 50); })();
+
+  function wmo(c, night) {
+    if (c === 0) return night ? ['fa-moon', 'Clear night'] : ['fa-sun', 'Sunny'];
+    if (c <= 2) return night ? ['fa-cloud-moon', 'Partly cloudy'] : ['fa-cloud-sun', 'Partly cloudy'];
+    if (c === 3) return ['fa-cloud', 'Cloudy'];
+    if (c === 45 || c === 48) return ['fa-smog', 'Foggy'];
+    if (c >= 51 && c <= 57) return ['fa-cloud-rain', 'Drizzle'];
+    if (c >= 61 && c <= 67) return ['fa-cloud-showers-heavy', 'Rain'];
+    if (c >= 71 && c <= 77) return ['fa-snowflake', 'Snow'];
+    if (c >= 80 && c <= 82) return ['fa-cloud-showers-heavy', 'Showers'];
+    if (c >= 95) return ['fa-cloud-bolt', 'Thunderstorm'];
+    return ['fa-cloud', 'Cloudy'];
+  }
+
+  function paint(w, a) {
+    var hr = new Date().getHours(), m = wmo(w.code, hr < 6 || hr >= 18);
+    $('gIcon').className = 'fa-solid ' + m[0];
+    $('gTemp').textContent = Math.round(w.t) + '°C';
+    $('gDesc').textContent = m[1];
+    $('gFeel').textContent = Math.round(w.feel) + '°';
+    $('gHum').textContent = Math.round(w.hum) + '%';
+    $('gWind').textContent = Math.round(w.wind) + ' km/h';
+    $('gPlace').textContent = a.name || 'Your area';
+    $('gHL').textContent = 'H ' + Math.round(w.hi) + '° / L ' + Math.round(w.lo) + '°';
+  }
+
+  function load() {
+    var a = area(), key = a.lat + ',' + a.lon, cached = null;
+    try { cached = JSON.parse(localStorage.getItem('qvx_wx') || 'null'); } catch (e) {}
+    if (cached && cached.key === key) {
+      paint(cached.w, a);                                   // আগের ডাটা সাথে সাথে দেখাও
+      if (Date.now() - cached.at < 15 * 60 * 1000) return;  // ১৫ মিনিটের মধ্যে হলে নতুন করে আনা লাগবে না
+    } else { $('gPlace').textContent = a.name || ''; }
+
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + a.lat + '&longitude=' + a.lon +
+      '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
+      '&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1')
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (j) {
+        var c = j.current, w = {
+          t: c.temperature_2m, feel: c.apparent_temperature, hum: c.relative_humidity_2m,
+          wind: c.wind_speed_10m, code: c.weather_code,
+          hi: j.daily.temperature_2m_max[0], lo: j.daily.temperature_2m_min[0]
+        };
+        try { localStorage.setItem('qvx_wx', JSON.stringify({ key: key, at: Date.now(), w: w })); } catch (e) {}
+        paint(w, a);
+      })
+      .catch(function () { if (!cached) $('gDesc').textContent = 'Offline'; });
+  }
+  load(); setInterval(load, 15 * 60 * 1000);
+})();
+</script>
+<script src="lock.js"></script>
+<script src="assistant.js"></script>
+</body></html>

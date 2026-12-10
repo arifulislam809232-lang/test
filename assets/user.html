@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css"><script src="app.js"></script><title>User</title></head>
+<body class="qvx-themed-body">
+<main class="wrap">
+  <div class="hero"><small>Profile</small><h1>User</h1></div>
+  <div class="sec">Account</div>
+  <div class="list">
+    <div class="row"><div class="ic" id="u-av" style="overflow:hidden"><i class="fa-solid fa-user"></i></div><div class="grow"><b id="u-un">—</b><span class="s" id="u-em"></span></div></div>
+    <div class="row" onclick="location.href='devices.html'"><div class="ic"><i class="fa-solid fa-plug"></i></div><div class="grow"><b>My devices</b><span class="s" id="u-dv">—</span></div><i class="fa-solid fa-chevron-right" style="opacity:.6"></i></div>
+  </div>
+  <div class="sec">Your details</div>
+  <label>Name</label>
+  <input id="u-name" type="text" maxlength="60" placeholder="Your name" autocomplete="off">
+  <label>Nick Name</label>
+  <input id="u-nick" type="text" maxlength="30" placeholder="Nick name" autocomplete="off">
+  <label>Mobile number</label>
+  <input id="u-mobile" type="tel" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX" autocomplete="off">
+  <label>Address</label>
+  <input id="u-addr" type="text" maxlength="300" placeholder="Your address" autocomplete="off">
+  <button class="btn-p" id="u-save" onclick="saveUser()">Save</button>
+  <div class="empty" id="u-note" style="padding:8px 4px;text-align:left">Your name, mobile number and address are saved to your Qorvex account. Nick Name stays on this phone only — the Assistant uses it for commands like “my room fan off”, and Home uses it in the greeting.</div>
+  <button class="btn-d" onclick="signOut()">Sign out</button>
+</main>
+<script>
+QVX.header('<a class="icon-btn" href="javascript:history.back()"><i class="fa-solid fa-chevron-left"></i></a>'); QVX.nav('user');
+function $(i) { return document.getElementById(i); }
+function drawAcc() {
+  var u = QVX.user.get();
+  $('u-un').textContent = u.username || u.name || 'Qorvex account';
+  $('u-em').textContent = u.email || '';
+  if (u.avatar) { $('u-av').innerHTML = '<img src="' + QVX.esc(u.avatar) + '" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentNode.innerHTML=\'<i class=&quot;fa-solid fa-user&quot;></i>\'">'; }
+}
+function drawDev(st) {
+  var D = QVX.list(), n = D.filter(function (d) { return st[d.id] === 'on'; }).length;
+  $('u-dv').textContent = D.length ? D.length + ' linked · ' + n + ' online' : (QVX.account.devicesError() ? 'Could not load devices' : 'No devices linked yet');
+}
+function load() {
+  var u = QVX.user.get();
+  $('u-name').value = u.name || '';
+  $('u-nick').value = u.nickname || '';
+  $('u-mobile').value = u.phone || '';
+  $('u-addr').value = u.address || '';
+  if (!u.hasProfile) {
+    $('u-note').textContent = QVX.account.profileError() ? 'Could not load your profile right now. Check your internet and reopen this page.' : 'Your Qorvex profile has not been created yet, so name, mobile and address cannot be saved. Sign in once on qorvexbd.com to create it.';
+    $('u-name').disabled = $('u-mobile').disabled = $('u-addr').disabled = true;
+  }
+  drawAcc();
+  var st = {}; drawDev(st);
+  QVX.list().forEach(function (d) { QVX.ping(d).then(function (s) { st[d.id] = s; drawDev(st); }); });
+  window.addEventListener('qvx-presence', function (e) { st[e.detail.id] = e.detail.online ? 'on' : 'off'; drawDev(st); });
+}
+async function saveUser() {
+  var name = $('u-name').value.trim(), nickname = $('u-nick').value.trim(),
+      mobile = $('u-mobile').value.replace(/[\s-]/g, ''), address = $('u-addr').value.trim(), u = QVX.user.get();
+  if (u.hasProfile && !name) { QVX.toast('Enter your name'); return; }
+  if (mobile && !/^\+?\d{7,15}$/.test(mobile)) { QVX.toast('Enter a valid mobile number'); return; }
+  var b = $('u-save'); b.disabled = true;
+  try {
+    var o = { nickname: nickname };
+    if (u.hasProfile) { o.name = name; o.phone = mobile; o.address = address; }
+    await QVX.user.save(o);
+    drawAcc(); QVX.toast('Saved');
+  } catch (e) { QVX.toast((e && e.message) || 'Could not save'); }
+  b.disabled = false;
+}
+function signOut() {
+  QVX.confirm({ title: 'Sign out', msg: 'You will need to sign in with Google again to control your devices.', ok: 'Sign out', danger: true }).then(function (yes) { if (yes) QVX.auth.signOut(); });
+}
+QVX.ready(load);
+</script><script src="lock.js"></script></body></html>

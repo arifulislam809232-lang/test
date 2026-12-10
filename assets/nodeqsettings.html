@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NODE Q Settings</title>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<!-- FA ও Google Font নন-ব্লকিং করে লোড করা হচ্ছে (media=print ট্রিক) — CSS ডাউনলোড
+     হওয়া পর্যন্ত আর প্রথম পেইন্ট আটকে থাকবে না, ডিজাইন/আইকন অপরিবর্তিত থাকবে ─ -->
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<script>
+  // একটাই থিম (White) — সবসময় এটাই সেট থাকবে, পুরোনো সেভ করা থিম ইগনোর করা হয়
+  document.documentElement.setAttribute('data-theme', 'white');
+</script>
+<style>
+:where(*:not([data-qvx-nav]):not([data-qvx-nav] *)) { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, 'Roboto', sans-serif; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+.container { width: 100%; max-width: 450px; margin: 0 auto; padding: calc(74px + env(safe-area-inset-top, 0px)) 12px calc(92px + env(safe-area-inset-bottom, 0px)) 12px; }
+
+.header-left { display: flex; align-items: center; gap: 10px; }
+.header-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
+.header-sub { font-size: 9px; font-weight: 700; letter-spacing: 1px; color: var(--text-dim); padding: 3px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); text-transform: uppercase; align-self: center; }
+.status { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+.status.offline { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
+
+.section-title { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin: 22px 0 10px 5px; }
+.section-title:first-of-type { margin-top: 6px; }
+
+.glass-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 22px; padding: 18px; margin-bottom: 12px; }
+
+/* ── সাধারণ রো লেআউট (label / value / action) ─────────────────────────────── */
+.row { display: flex; justify-content: space-between; align-items: center; padding: 12px 2px; }
+.row + .row { border-top: none; }
+.row-label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.row-label .row-icon { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+.row-label .row-icon svg { width: 17px; height: 17px; }
+.row-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+.row-value { font-size: 13px; color: var(--text-dim); font-weight: 500; text-align: right; }
+
+/* ── ইনপুট ─────────────────────────────────────────────────────────────────── */
+input[type="text"], input[type="password"] { background: var(--input-bg); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 11px 12px; font-size: 14px; outline: none; width: 100%; }
+input::placeholder { color: var(--text-dim); }
+.field { margin-bottom: 10px; }
+.field label { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px; }
+.input-row { display: flex; gap: 8px; }
+.input-row input { flex: 1; }
+
+/* ── পাসওয়ার্ড মোডাল ──────────────────────────────────────────────────────── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal-box { width: 100%; max-width: 450px; background: var(--bg-card, #101418); background: var(--bg, #0d1117); border: 1px solid var(--border); border-radius: 24px 24px 0 0; padding: 22px 20px 30px; animation: modalUp 0.2s ease-out; max-height: 82vh; overflow-y: auto; }
+@keyframes modalUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-title { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+
+/* ── বাটন ─────────────────────────────────────────────────────────────────── */
+.btn-primary { background: var(--accent); border: none; border-radius: 12px; color: #fff; font-weight: 700; padding: 12px 18px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.btn-ghost-sm { background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-weight: 700; padding: 0 14px; font-size: 12px; cursor: pointer; }
+.btn-full { width: 100%; padding: 15px; border-radius: 16px; font-size: 14px; margin-top: 4px; }
+.btn-primary:active, .btn-ghost-sm:active { transform: scale(0.97); opacity: 0.85; }
+.btn-primary:disabled { opacity: 0.45; cursor: default; transform: none; }
+.hint { font-size: 11px; color: var(--text-dim); line-height: 1.5; margin-top: 8px; }
+.hint.warn-hint { color: var(--warn); }
+
+/* ── ফার্মওয়্যার/অ্যাপ ভার্সন ব্যাজ ────────────────────────────────────────── */
+.ver-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: var(--input-bg); border: 1px solid var(--border); color: var(--text-dim); }
+.ver-badge.update { background: color-mix(in srgb, var(--warn) 15%, transparent); border-color: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--warn); }
+.ver-badge.uptodate { background: color-mix(in srgb, var(--success) 15%, transparent); border-color: color-mix(in srgb, var(--success) 30%, transparent); color: var(--success); }
+
+.update-box { display: none; margin-top: 12px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--warn) 8%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 25%, transparent); }
+.update-box.show { display: block; }
+.update-box .u-title { font-size: 13px; font-weight: 700; color: var(--warn); margin-bottom: 4px; }
+.update-box .u-notes { font-size: 12px; color: var(--text-dim); line-height: 1.5; margin-bottom: 10px; }
+.update-box button { width: 100%; }
+
+/* ── ড্রপডাউন (Weather Area) ─────────────────────────────────────────────── */
+.dropdown .dd-chevron svg { transition: transform 0.2s; }
+.dropdown.open .dd-chevron svg { transform: rotate(180deg); }
+.dd-list { display: none; max-height: 200px; overflow-y: auto; margin-top: 6px; border-top: none; }
+.dropdown.open .dd-list { display: block; }
+.area-row { padding: 10px 2px; }
+
+.company-branding { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; user-select: none; }
+.company-branding img { height: 26px; width: auto; max-width: 180px; object-fit: contain; opacity: 0.75; }
+.company-branding span { font-size: 9px; font-weight: 500; letter-spacing: 1px; color: var(--text-dim); text-transform: uppercase; }
+
+/* ── মিনিমালিস্ট রো: Change Password / Appearance-এর মতো কম-দরকারি জিনিস
+   সামনে না দেখিয়ে একটা কম্প্যাক্ট রো + চেভরন দেখানো হয়, ক্লিকে পপআপ খোলে ── */
+.more-toggle { width: 30px; height: 30px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text-dim); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.more-toggle svg { width: 15px; height: 15px; }
+.row-clickable { cursor: pointer; }
+.row-clickable:active { opacity: 0.8; }
+
+/* ── টগল সুইচ (Beep Feedback) ─────────────────────────────────────────────── */
+.switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--input-bg); border: 1px solid var(--border); transition: .3s; border-radius: 30px; }
+.slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px; background: white; transition: .3s; border-radius: 50%; }
+input:checked + .slider { background: var(--success); border-color: var(--success); }
+input:checked + .slider:before { transform: translateX(20px); }
+.modal-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.modal-title-row .modal-title { margin-bottom: 0; }
+.modal-close { width: 30px; height: 30px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.modal-close svg { width: 16px; height: 16px; }
+
+/* ── এলাকা তালিকা (Weather Area picker) ──────────────────────────────────── */
+.area-row { cursor: pointer; }
+.area-row .row-label { font-size: 14px; font-weight: 600; }
+.area-check { color: var(--accent); font-weight: 700; font-size: 15px; }
+
+/* ── Load Type পিকার শীট ──────────────────────────────────────────────────── */
+.sheet-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--text-dim); }
+.sheet-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.sheet-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 14px; border: 1px solid var(--border); background: var(--input-bg); cursor: pointer; font-size: 12px; color: var(--text-dim); }
+.sheet-opt.sheet-opt-none { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 10px; padding: 10px 6px; }
+.sheet-opt.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--text); }
+.sheet-opt .sheet-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; }
+.sheet-opt .sheet-ic svg { width: 18px; height: 18px; }
+
+/* ── ক্লিন লুক: কার্ডের ভেতরের রো-গুলোর নিজস্ব বর্ডার/ব্যাকগ্রাউন্ড/শ্যাডো নেই ── */
+.glass-card .row, .glass-card .row + .row, .glass-card .area-row, .glass-card .dd-list, .glass-card .dropdown { border: none !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; outline: none !important; }
+.glass-card .row { padding: 12px 2px !important; margin: 0 !important; }
+.header-back { width: 34px; height: 34px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; text-decoration: none; }
+.header-back svg { width: 18px; height: 18px; }
+
+/* ── WiFi Quality Test ───────────────────────────────────────────────────── */
+.wq-result { display: none; margin-top: 12px; padding: 16px; border-radius: 16px; background: var(--input-bg); border: 1px solid var(--border); }
+.wq-result.show { display: block; }
+.wq-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wq-pct { font-size: 38px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; line-height: 1; }
+.wq-label { font-size: 12px; font-weight: 800; padding: 6px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: .5px; border: 1px solid transparent; }
+.wq-bar { height: 10px; border-radius: 10px; background: var(--border); overflow: hidden; margin-top: 14px; }
+.wq-fill { height: 100%; width: 0%; border-radius: 10px; transition: width .5s ease, background .3s; }
+.wq-stats { display: flex; justify-content: space-between; margin-top: 14px; gap: 8px; }
+.wq-stat { flex: 1; text-align: center; }
+.wq-stat b { display: block; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.wq-stat span { font-size: 10px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .5px; }
+.wq-vg { --wq: var(--success); } .wq-g { --wq: var(--accent); } .wq-a { --wq: var(--warn); } .wq-p { --wq: var(--danger); }
+.wq-vg .wq-pct, .wq-g .wq-pct, .wq-a .wq-pct, .wq-p .wq-pct { color: var(--wq); }
+.wq-vg .wq-label, .wq-g .wq-label, .wq-a .wq-label, .wq-p .wq-label { color: var(--wq); background: color-mix(in srgb, var(--wq) 15%, transparent); border-color: color-mix(in srgb, var(--wq) 30%, transparent); }
+.wq-vg .wq-fill, .wq-g .wq-fill, .wq-a .wq-fill, .wq-p .wq-fill { background: var(--wq); }
+</style>
+</head>
+<body class="qvx-themed-body">
+<header class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <a class="header-back" href="nodeqdashboard.html" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
+      <div class="header-title">SETTINGS</div>
+      <span class="header-sub">NODE Q</span>
+    </div>
+    <div class="status" id="conStatus">● SYNCING</div>
+  </div>
+</header>
+<div class="container">
+
+  <!-- ── লোড কনফিগারেশন: প্রতিটা লোডের আইকন/নাম কাস্টমাইজ ───────────────────── -->
+  <div class="section-title">Load Configuration</div>
+  <div class="glass-card" id="loadCard">
+    <div id="loadRows"></div>
+    <div class="hint">Icon and name are a phone-side preference only — this does not change anything on the device itself.</div>
+  </div>
+
+  <!-- ── সাউন্ড: বিপ ফিডব্যাক অন/অফ (v9.0: /SET_BEEP) ────────────────────────
+       এটা শুধু ম্যানুয়াল টাচ/বাটন ও API টগল ফিডব্যাক বিপ কন্ট্রোল করে —
+       WiFi Connected Beep, Alarm Ringing Beep ও Power On Beep সবসময় বাজবে,
+       এই সুইচ দিয়ে সেগুলো বন্ধ করা যায় না ── -->
+  <div class="section-title">Sound</div>
+  <div class="glass-card">
+    <div class="row">
+      <div class="row-label">
+        <div class="row-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        </div>
+        <div>
+          <div>Feedback Beep</div>
+          <div class="row-sub">Manual touch &amp; app action beeps</div>
+        </div>
+      </div>
+      <label class="switch"><input type="checkbox" id="beepToggle" onchange="saveBeepToggle(this)"><span class="slider"></span></label>
+    </div>
+    <div class="hint">Turns the short confirmation beep on manual touch/button presses and app taps on or off. WiFi Connected and Alarm Ringing beeps always stay on and cannot be disabled from here.</div>
+  </div>
+
+  <!-- ── WiFi Quality: ডিভাইসের /RSSI থেকে dBm এনে পেজ সাইডে কোয়ালিটি লেভেল ও % বের করা হয় ── -->
+  <div class="section-title">WiFi Quality</div>
+  <div class="glass-card">
+    <div class="row">
+      <div class="row-label">
+        <div class="row-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+        </div>
+        <div>
+          <div>Signal Strength</div>
+          <div class="row-sub" id="wqSub">Check how well the device is connected to WiFi</div>
+        </div>
+      </div>
+    </div>
+    <div class="wq-result" id="wqResult">
+      <div class="wq-top">
+        <div class="wq-pct" id="wqPct">0%</div>
+        <div class="wq-label" id="wqLabel">—</div>
+      </div>
+      <div class="wq-bar"><div class="wq-fill" id="wqFill"></div></div>
+      <div class="wq-stats">
+        <div class="wq-stat"><b id="wqRssi">—</b><span>RSSI (dBm)</span></div>
+        <div class="wq-stat"><b id="wqPing">—</b><span>Response (ms)</span></div>
+      </div>
+    </div>
+    <button class="btn-primary btn-full" id="wqBtn" onclick="runWifiTest(this)" style="margin-top:12px;">Wifi Quality Test</button>
+    <div class="hint" id="wqHint">Reads the live WiFi signal (RSSI) from the device. Closer to 0 dBm is better — 100% is the strongest possible signal.</div>
+  </div>
+
+  <!-- ── ডিভাইস ইনফো: ফার্মওয়্যার ভার্সন ও আপডেট ──────────────────────────── -->
+  <div class="section-title">Device</div>
+  <div class="glass-card">
+    <div class="row">
+      <div class="row-label">
+        <div class="row-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M9 9h6v6H9z"></path><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"></path></svg>
+        </div>
+        <div>
+          <div>Firmware Version</div>
+          <div class="row-sub" id="fwSub">Checking device…</div>
+        </div>
+      </div>
+      <div class="ver-badge" id="fwBadge">—</div>
+    </div>
+
+    <div class="update-box" id="fwUpdateBox">
+      <div class="u-title" id="fwUpdateTitle">Update Available</div>
+      <div class="u-notes" id="fwUpdateNotes"></div>
+      <button class="btn-primary btn-full" id="fwUpdateBtn" onclick="installDeviceUpdate(this)">Update Device</button>
+    </div>
+  </div>
+
+  <div class="company-branding">
+    <img class="logo-dark-theme" src="logo.png" alt="QORVEX" onerror="this.style.visibility='hidden'">
+    <img class="logo-light-theme" src="logo-light.png" alt="QORVEX" onerror="this.style.visibility='hidden'">
+    
+  </div>
+</div>
+
+<!-- Bottom nav (home পেজের মতোই) -->
+<script>
+// হোমের বটম বার যেন এই পেজের গ্লোবাল রিসেট (* { margin/padding/box-sizing }) দ্বারা প্রভাবিত না হয় —
+// QVX.nav() যা যা এলিমেন্ট যোগ করে সেগুলোতে data-qvx-nav মার্ক করা হচ্ছে
+(function () {
+  function mark(el) { if (el.nodeType === 1 && el.tagName !== 'SCRIPT') el.setAttribute('data-qvx-nav', ''); }
+  var obs = new MutationObserver(function (m) { m.forEach(function (r) { [].forEach.call(r.addedNodes, mark); }); });
+  obs.observe(document.body, { childList: true });
+  QVX.nav('');
+  setTimeout(function () { obs.disconnect(); }, 1500);
+})();
+</script>
+
+<!-- ── Load Type পিকার শীট ── -->
+<div class="modal-overlay" id="modalLoadType" onclick="if(event.target===this) closeLoadTypeSheet()">
+  <div class="modal-box">
+    <div class="sheet-title">Load Name</div>
+    <div class="field" style="margin-bottom: 18px;">
+      <input type="text" id="loadNameInput" placeholder="e.g. Living Room Light" maxlength="30" oninput="onLoadNameInput()">
+    </div>
+    <div class="sheet-title">Load Icon</div>
+    <div class="sheet-grid" id="sheetGrid"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════
+// জেনেরিক মিনিমালিস্ট পপআপ (Change Password / Load Type) — খোলা/বন্ধ করা
+// ══════════════════════════════════════════════════════════════════════════
+function openModal(id) {
+  document.getElementById(id).classList.add('show');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// Load Configuration — dashboard.html-এর সাথে শেয়ার্ড localStorage key
+// ══════════════════════════════════════════════════════════════════════════
+const LOAD_TYPES = {
+  light: { label:'Light', icon:'<svg viewBox="0 0 24 24" fill="none"><path d="M9 21H15" stroke="white" stroke-width="1.8" stroke-linecap="round"/><path d="M12 2C8.13 2 5 5.13 5 9C5 11.5 6.3 13.6 8.2 14.9C8.7 15.25 9 15.85 9 16.5V18H15V16.5C15 15.85 15.3 15.25 15.8 14.9C17.7 13.6 19 11.5 19 9C19 5.13 15.87 2 12 2Z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/></svg>' },
+  fan: { label:'Fan', icon:'<svg viewBox="0 0 24 24" fill="none"><path d="M12 12C12 12 12 5 9 3.5C6.5 2.2 4.5 4.5 5.5 6.5C6.5 8.5 12 12 12 12Z" fill="white"/><path d="M12 12C12 12 19 12 20.5 9C21.8 6.5 19.5 4.5 17.5 5.5C15.5 6.5 12 12 12 12Z" fill="white" opacity="0.85"/><path d="M12 12C12 12 12 19 15 20.5C17.5 21.8 19.5 19.5 18.5 17.5C17.5 15.5 12 12 12 12Z" fill="white" opacity="0.7"/><path d="M12 12C12 12 5 12 3.5 15C2.2 17.5 4.5 19.5 6.5 18.5C8.5 17.5 12 12 12 12Z" fill="white" opacity="0.55"/><circle cx="12" cy="12" r="1.8" fill="white"/></svg>' },
+  ac: { label:'AC', icon:'<svg viewBox="0 0 24 24" fill="none"><path d="M12 2V22M4.5 6L19.5 18M19.5 6L4.5 18" stroke="white" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="white"/></svg>' },
+  socket: { label:'Socket', icon:'<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="12" rx="3" stroke="white" stroke-width="1.8"/><path d="M9 7V4M15 7V4" stroke="white" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="13" r="1.3" fill="white"/><circle cx="15" cy="13" r="1.3" fill="white"/></svg>' },
+  pump: { label:'Pump', icon:'<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="white" stroke-width="1.8"/><path d="M12 8V12L15 14" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>' },
+  heater: { label:'Heater', icon:'<svg viewBox="0 0 24 24" fill="none"><path d="M6 3C6 5 8 5 8 7C8 9 6 9 6 11M12 3C12 5 14 5 14 7C14 9 12 9 12 11M18 3C18 5 20 5 20 7C20 9 18 9 18 11" stroke="white" stroke-width="1.6" stroke-linecap="round"/><rect x="4" y="12" width="16" height="9" rx="2" stroke="white" stroke-width="1.8"/></svg>' },
+  none: { label:'No Load', icon:'<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="white" stroke-width="1.8"/><path d="M6.5 6.5L17.5 17.5" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>' }
+};
+const DEFAULT_TYPES = { load1:'light', load2:'fan', load3:'socket', load4:'pump' };
+
+function loadTypeStore(){
+  try{ return JSON.parse(localStorage.getItem('qvx_load_types') || '{}'); }
+  catch(e){ return {}; }
+}
+function saveLoadTypeStore(store){ localStorage.setItem('qvx_load_types', JSON.stringify(store)); }
+
+// ── কাস্টম লোড নাম — সম্পূর্ণ স্বাধীনভাবে যেকোনো নাম দেওয়া যায় ─────────────
+function loadNameStore(){
+  try{ return JSON.parse(localStorage.getItem('qvx_load_names') || '{}'); }
+  catch(e){ return {}; }
+}
+function saveLoadNameStore(store){ localStorage.setItem('qvx_load_names', JSON.stringify(store)); }
+function getLoadName(loadId, typeKey){
+  if (typeKey === 'none') return 'No Load'; // খালি স্লট — কাস্টম নাম সেভ থাকে, কিন্তু দেখানো হয় না
+  const nameStore = loadNameStore();
+  if (nameStore[loadId]) return nameStore[loadId];
+  const type = LOAD_TYPES[typeKey];
+  const slotNum = loadId.replace('load','');
+  return type.label + ' ' + slotNum;
+}
+
+function renderLoadRows(){
+  const store = loadTypeStore();
+  const container = document.getElementById('loadRows');
+  container.innerHTML = '';
+  Object.keys(DEFAULT_TYPES).forEach(loadId => {
+    const typeKey = store[loadId] || DEFAULT_TYPES[loadId];
+    const type = LOAD_TYPES[typeKey];
+    const row = document.createElement('div');
+    row.className = 'row row-clickable';
+    row.innerHTML =
+      '<div class="row-label">' +
+        '<div class="row-icon">' + type.icon + '</div>' +
+        '<div>' + getLoadName(loadId, typeKey) + '</div>' +
+      '</div>' +
+      '<button class="more-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg></button>';
+    row.querySelector('.more-toggle').onclick = (e) => { e.stopPropagation(); openLoadTypeSheet(loadId); };
+    row.onclick = () => openLoadTypeSheet(loadId);
+    container.appendChild(row);
+  });
+}
+
+let activeLoadId = null;
+function openLoadTypeSheet(loadId){
+  activeLoadId = loadId;
+  const store = loadTypeStore();
+  const current = store[loadId] || DEFAULT_TYPES[loadId];
+  document.getElementById('loadNameInput').value = loadNameStore()[loadId] || '';
+  const grid = document.getElementById('sheetGrid');
+  grid.innerHTML = '';
+  Object.keys(LOAD_TYPES).forEach(key => {
+    const t = LOAD_TYPES[key];
+    const opt = document.createElement('div');
+    opt.className = 'sheet-opt' + (key === 'none' ? ' sheet-opt-none' : '') + (key === current ? ' selected' : '');
+    opt.innerHTML = '<div class="sheet-ic">' + t.icon + '</div><div>' + t.label + '</div>';
+    opt.onclick = () => selectLoadType(key);
+    grid.appendChild(opt);
+  });
+  openModal('modalLoadType');
+}
+function closeLoadTypeSheet(){
+  closeModal('modalLoadType');
+  activeLoadId = null;
+  renderLoadRows();
+}
+function selectLoadType(typeKey){
+  if (!activeLoadId) return;
+  const store = loadTypeStore();
+  store[activeLoadId] = typeKey;
+  saveLoadTypeStore(store);
+  closeLoadTypeSheet();
+}
+// ইউজার যেকোনো নাম টাইপ করার সাথে সাথেই সেভ হয়ে যায় (পূর্ণ স্বাধীনতা)
+function onLoadNameInput(){
+  if (!activeLoadId) return;
+  const nameStore = loadNameStore();
+  const val = document.getElementById('loadNameInput').value.trim();
+  if (val) nameStore[activeLoadId] = val;
+  else delete nameStore[activeLoadId];
+  saveLoadNameStore(nameStore);
+}
+renderLoadRows();
+
+// ── ডিভাইস কানেকশন (অ্যাকাউন্ট-সিংকড, MQTT) — dashboard-এর মতোই; লোকাল নেটওয়ার্ক লাগে না ──
+let DEV = null;
+function sendCmd(obj) {
+  if (!DEV) return Promise.reject(new Error('No device selected'));
+  return QVX.cloud.send(DEV.id, obj).catch(e => { QVX.toast((e && e.message) || 'Failed'); throw e; });
+}
+function paintCon() {
+  const el = document.getElementById('conStatus');
+  if (!el || !DEV) return;
+  const i = QVX.cloud.info(DEV.id);
+  let txt = '● SYNCING', off = true;
+  if (i) {
+    if (i.nopass || i.authFail) txt = '● NO LOGIN';
+    else if (i.online === true) { txt = '● Online'; off = false; }
+    else if (i.online === false) txt = '● Offline';
+  }
+  el.innerText = txt;
+  el.classList.toggle('offline', off);
+}
+
+// ── বিপ ফিডব্যাক অন/অফ — টগল করার সাথে সাথেই সেভ হয়ে যায় ────────────────────
+function saveBeepToggle(el) {
+  if (!DEV) { el.checked = !el.checked; return; }
+  sendCmd({ cmd: 'set_beep', en: el.checked }).catch(() => { el.checked = !el.checked; });
+}
+
+// ── ডিভাইসের স্টেট (MQTT) থেকে ফার্মওয়্যার ভার্সন, OTA স্ট্যাটাস পড়া হচ্ছে ────
+function applyStatus(d) {
+  if (!d) return;
+  const fwBadge = document.getElementById('fwBadge');
+  const fwSub = document.getElementById('fwSub');
+  paintCon();
+  document.getElementById('beepToggle').checked = !!d.beepEn;
+
+  // ফার্মওয়্যার — d.fw খালি/অনুপস্থিত থাকলে যাতে "v—" না দেখিয়ে শুধু "—" দেখায়
+  fwBadge.innerText = d.fw ? ('v' + d.fw) : '—';
+  fwSub.innerText = d.fw ? 'Version installed on device' : 'Version info not available';
+
+  const fwBox = document.getElementById('fwUpdateBox');
+  if (d.updateAvailable) {
+    fwBadge.classList.add('update');
+    fwBadge.classList.remove('uptodate');
+    fwBox.classList.add('show');
+    // পেজে ঢুকেই আপডেট পপআপ (একবারই দেখায়)
+    QVX.deviceUpdatePopup(d, function (b, close) {
+      installDeviceUpdate(b);
+      setTimeout(close, 600);
+    });
+    document.getElementById('fwUpdateTitle').innerText =
+      `Update Available — v${d.latestVersion} (${d.updateType || 'patch'})`;
+    document.getElementById('fwUpdateNotes').innerText =
+      d.updateNotes || 'A new firmware version is available.';
+    const btn = document.getElementById('fwUpdateBtn');
+    if (d.updateInProgress) {
+      btn.disabled = true;
+      btn.innerText = 'Updating…';
+    } else {
+      btn.disabled = false;
+      btn.innerText = 'Update Device';
+    }
+  } else {
+    fwBadge.classList.remove('update');
+    fwBadge.classList.add('uptodate');
+    fwBox.classList.remove('show');
+  }
+}
+
+function installDeviceUpdate(btn) {
+  if (!DEV) return;
+  if (!confirm('Once the device update starts, it will restart on its own and stay offline for a while. Do you want to proceed?')) return;
+  btn.disabled = true;
+  btn.innerText = 'Updating…';
+  sendCmd({ cmd: 'install_update' })
+    .then(() => {
+      btn.innerText = 'Rebooting…';
+      setTimeout(() => QVX.cloud.refresh(DEV.id), 15000);
+    })
+    .catch(() => {
+      btn.disabled = false;
+      btn.innerText = 'Update Device';
+    });
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════
+// WiFi Quality Test — ডিভাইসের /RSSI (dBm) থেকে লেভেল + % বের করা হয় (পেজ সাইডে)
+//  - % = 2 × (RSSI + 100), ০–১০০ এ ক্ল্যাম্প: -50 dBm বা ভালো = 100%, -100 dBm = 0%
+//  - লেভেল: ≥80% Very Good · ≥60% Good · ≥40% Average · তার নিচে Poor
+//  - ৩টা স্যাম্পল নিয়ে গড় (RSSI সবসময় একটু ওঠানামা করে), সাথে রেসপন্স টাইমও দেখায়
+// ══════════════════════════════════════════════════════════════════════════
+function rssiToPercent(rssi) {
+  return Math.max(0, Math.min(100, Math.round(2 * (rssi + 100))));
+}
+function qualityOf(pct) {
+  if (pct >= 80) return { cls: 'wq-vg', label: 'Very Good' };
+  if (pct >= 60) return { cls: 'wq-g',  label: 'Good' };
+  if (pct >= 40) return { cls: 'wq-a',  label: 'Average' };
+  return { cls: 'wq-p', label: 'Poor' };
+}
+async function runWifiTest(btn) {
+  const hint = document.getElementById('wqHint');
+  const box = document.getElementById('wqResult');
+  if (!DEV) { hint.innerText = 'No device selected.'; hint.classList.add('warn-hint'); return; }
+  hint.classList.remove('warn-hint');
+  btn.disabled = true; btn.innerText = 'Testing…';
+  const samples = [], times = [];
+  try {
+    for (let i = 0; i < 3; i++) {
+      const t0 = performance.now();
+      const d = await QVX.cloud.state(DEV.id, 5000, true);   // তাজা স্টেট চেয়ে rssi পড়া
+      const ms = performance.now() - t0;
+      if (d.rssi === null || d.rssi === undefined) throw new Error('nowifi');
+      samples.push(Number(d.rssi)); times.push(ms);
+      if (i < 2) await new Promise(res => setTimeout(res, 250));
+    }
+    const rssi = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
+    const ping = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+    const pct = rssiToPercent(rssi);
+    const q = qualityOf(pct);
+    box.className = 'wq-result show ' + q.cls;
+    document.getElementById('wqPct').innerText = pct + '%';
+    document.getElementById('wqLabel').innerText = q.label;
+    document.getElementById('wqRssi').innerText = rssi;
+    document.getElementById('wqPing').innerText = ping;
+    document.getElementById('wqFill').style.width = '0%';
+    requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementById('wqFill').style.width = pct + '%'; }));
+    hint.innerText = 'Average of 3 readings. Closer to 0 dBm is better — 100% is the strongest possible signal.';
+  } catch (e) {
+    box.classList.remove('show');
+    const msg = {
+      fw: 'This device firmware does not support the WiFi test yet. Update it to v1.8 or later.',
+      nowifi: 'The device reports it is not connected to WiFi right now.',
+      http: 'The device returned an error. Please try again.'
+    }[e.message] || (e && e.message) || 'Could not reach the device.';
+    hint.innerText = msg; hint.classList.add('warn-hint');
+  } finally {
+    btn.disabled = false; btn.innerText = 'Wifi Quality Test';
+  }
+}
+
+QVX.ready(function () {
+  DEV = QVX.active();
+  if (!DEV || DEV.type !== 'quad') { location.replace('devices.html'); return; }
+  paintCon();
+  QVX.cloud.watch(DEV.id, function (n, v) {
+    if (n === 'state') applyStatus(v);
+    else if (n === 'status' || n === 'link') paintCon();
+  });
+  setInterval(function () { if (!document.hidden) QVX.cloud.refresh(DEV.id); }, 30000);
+});
+
+// জুম/সিলেকশন ব্লকিং লজিক lock.js-এ একবারই আছে (নিচে লোড হচ্ছে) — এই ফাইলে
+// একই লিসেনার দুইবার ডুপ্লিকেট করা ছিল (+ lock.js মিলিয়ে মোট ৩ বার), যার
+// ফলে প্রতিটা টাচ/স্ক্রল ইভেন্টে হ্যান্ডলার তিনবার চলছিল — সরিয়ে দেওয়া হলো।
+</script>
+<script src="lock.js"></script>
+</body>
+</html>

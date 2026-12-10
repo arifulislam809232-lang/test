@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tank Guard Dashboard</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<script>
+  // থিম ফ্ল্যাশ এড়াতে — Node Pro ড্যাশবোর্ডের মতোই
+  (function () {
+    var saved = localStorage.getItem('ascend_theme') || 'qvx';
+    document.documentElement.setAttribute('data-theme', saved);
+  })();
+</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
+body { min-height: 100vh; padding: 0; }
+.container { width: 100%; max-width: 450px; margin: 0 auto; padding: calc(74px + env(safe-area-inset-top, 0px)) 12px calc(92px + env(safe-area-inset-bottom, 0px)) 12px; }
+
+/* ── হেডার (Node Pro থেকে হুবহু) ── */
+.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.status { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); padding: 4px 10px; border-radius: 20px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; border: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+.status.offline { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
+.header-devname { font-size: 12px; font-weight: 600; color: var(--text-dim); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px; border-radius: 20px; background: var(--input-bg); border: 1px solid var(--border); }
+.header-gear { width: 34px; height: 34px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+.header-gear svg { width: 18px; height: 18px; }
+.header-gear:active { transform: scale(0.92); opacity: 0.8; }
+
+/* ── শেয়ার্ড কম্পোনেন্ট (Node Pro-র মতো) ── */
+:root { --r-card: 20px; }
+.glass-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-card); padding: 18px; margin-bottom: 12px; }
+.section-title { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin: 25px 0 12px 5px; }
+.section-title:first-child { margin-top: 6px; }
+.icon-inline { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; }
+.hint { font-size: 11px; color: var(--text-dim); line-height: 1.5; }
+
+.load-status { font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; color: var(--text-dim); background: var(--input-bg); border: 1px solid var(--border); padding: 5px 11px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.3px; }
+.load-status.on { color: var(--success); background: color-mix(in srgb, var(--success) 15%, transparent); border-color: color-mix(in srgb, var(--success) 25%, transparent); }
+.load-status .dot { position: static; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 1; box-shadow: none; flex-shrink: 0; }
+
+.qs-row { display: flex; align-items: center; gap: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 13px 14px; margin-bottom: 10px; cursor: pointer; }
+.qs-row:active { transform: scale(0.98); }
+.qs-row .ic { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+.qs-row .ic svg { width: 17px; height: 17px; }
+.qs-row.warn .ic { background: var(--warn); }
+.qs-lbl { flex: 1; min-width: 0; }
+.qs-lbl .name { font-size: 14px; font-weight: 700; }
+.qs-lbl .state { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
+.qs-row .switch { flex-shrink: 0; pointer-events: none; }
+.switch { position: relative; width: 46px; height: 26px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--input-bg); border: 1px solid var(--border); border-radius: 30px; }
+.slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px; background: white; border-radius: 50%; }
+input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+input:checked + .slider:before { transform: translateX(20px); }
+.qs-row.warn input:checked + .slider { background: var(--warn); border-color: var(--warn); }
+
+/* ── ব্যানার (Alarm banner স্টাইল) ── */
+.alarm-banner { display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; align-items: center; justify-content: space-between; gap: 10px; }
+.alarm-banner.show { display: flex; }
+.alarm-banner span { color: var(--danger); font-weight: 700; font-size: 13px; }
+.alarm-banner button { background: var(--danger); border: none; border-radius: 10px; color: #fff; font-weight: 700; padding: 8px 14px; font-size: 12px; cursor: pointer; flex-shrink: 0; }
+.alarm-banner.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+.alarm-banner.warn span { color: var(--warn); }
+
+/* ── ট্যাংক কার্ড ── */
+.tank-wrap { display: flex; gap: 18px; align-items: center; }
+.tank { position: relative; width: 112px; height: 160px; border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 18px; overflow: hidden; background: var(--input-bg); flex: none; }
+.fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); transition: height .8s; }
+.fill::before { content: ""; position: absolute; top: -6px; left: 0; right: 0; height: 8px; background: color-mix(in srgb, var(--accent) 70%, #fff); opacity: .6; border-radius: 50%; }
+.mk { position: absolute; left: 0; right: 0; border-top: 2px dashed; font-size: 10px; font-weight: 700; padding-left: 5px; }
+.tank-info { min-width: 0; }
+.big { font-size: 46px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+.big small { font-size: 20px; font-weight: 700; letter-spacing: 0; margin-left: 2px; }
+.tank-sub { color: var(--text-dim); font-size: 13px; font-weight: 600; margin: 6px 0 12px; }
+
+/* ── স্ট্যাট কার্ড ── */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.mini-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mini-card .mc-icon { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.mini-card .mc-icon svg { width: 17px; height: 17px; }
+.mini-card b { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; display: block; }
+.mini-card span.l { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+
+/* ── Today রো ── */
+.rw { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.rw:first-child { padding-top: 0; }
+.rw:last-child { border: 0; padding-bottom: 0; }
+.rw span { color: var(--text-dim); font-weight: 600; }
+.rw b { font-weight: 700; }
+
+/* ── ৭ দিনের বার চার্ট ── */
+.bars { display: flex; gap: 6px; align-items: stretch; }
+.bcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.bval { font-size: 10px; font-weight: 700; color: var(--text-dim); height: 12px; line-height: 12px; white-space: nowrap; }
+.btrack { height: 100px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.btrack i { display: block; width: min(70%, 26px); min-height: 4px; border-radius: 8px 8px 4px 4px; background: color-mix(in srgb, var(--accent) 38%, transparent); transition: height .5s; }
+.bcol.today .btrack i { background: var(--accent); }
+.bcol.blank .btrack i { background: var(--input-bg); }
+.blbl { font-size: 10.5px; font-weight: 600; color: var(--text-dim); }
+.bcol.today .blbl, .bcol.today .bval { color: var(--accent); }
+
+/* ── মোডাল / বাটন (Node Pro-র মতো) ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal-box { width: 100%; max-width: 450px; background: var(--sheet-bg) !important; opacity: 1 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 1px solid var(--sheet-border); border-radius: 24px 24px 0 0; padding: 20px; padding-bottom: 30px; 
+  /* পপআপ সলিড (লাইটে সাদা, ডার্কে গাঢ়) — ভেতরের লেখা/বাটন যেন সাদা ব্যাকগ্রাউন্ডে পড়া যায় */
+  --text: var(--sheet-text); --text-dim: var(--sheet-dim); --border: var(--sheet-border); --input-bg: var(--sheet-input); --bg-card: var(--sheet-bg); color: var(--sheet-text); }
+/* টোস্ট পপআপও সলিড সাদা */
+#toast { background: var(--sheet-bg) !important; color: var(--sheet-text) !important; opacity: 1; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 1px solid var(--sheet-border) !important;  }
+#toast:not(.show) { opacity: 0; }
+.modal-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.modal-title-row h3 { font-size: 16px; font-weight: 700; }
+.modal-close { width: 30px; height: 30px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.modal-close svg { width: 16px; height: 16px; }
+.primary-btn { width: 100%; padding: 16px; background: var(--accent); border: none; border-radius: 18px; color: white; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 10px; }
+.btn-t { background: var(--input-bg); border: 1px solid var(--border); color: var(--text); padding: 14px 2px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; }
+.btn-t:active, .primary-btn:active { transform: scale(0.96); opacity: 0.8; }
+.see-details-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 25px 0 0; padding: 13px; border-radius: 18px; background: var(--accent); color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; }
+.see-details-btn + .section-title { margin-top: 18px; }
+.header-back { width: 34px; height: 34px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; }
+.header-back svg { width: 18px; height: 18px; }
+</style>
+<link rel="stylesheet" href="lite.css">
+</head>
+<body class="qvx-themed-body">
+
+<!-- ── হেডার: Node Pro-র হুবহু কপি, শুধু টাইটেল ও সেটিংস লিংক আলাদা ── -->
+<header class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="header-back" id="backBtn" aria-label="Back" onclick="qvxGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></button>
+      <div class="header-title">TANK GUARD</div>
+      <div class="header-devname" id="devName" hidden></div>
+    </div>
+    <div class="header-right">
+      <div class="status" id="conStatus">● SYNCING</div>
+      <a class="header-gear" id="gear" href="tankguardsettings.html" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="2"></circle><path d="M4 6h3M11 6h9"></path><circle cx="15" cy="12" r="2"></circle><path d="M4 12h9M17 12h3"></path><circle cx="8" cy="18" r="2"></circle><path d="M4 18h2M10 18h10"></path></svg></a>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── অ্যালার্ট ব্যানার ── -->
+  <div class="alarm-banner" id="b_dry">
+    <span><svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>Dry run detected — pump stopped</span>
+    <button onclick="cmd('CLEAR_FAULT')">Clear</button>
+  </div>
+  <div class="alarm-banner warn" id="b_sen">
+    <span><svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>Sensor not reading — auto control paused</span>
+  </div>
+  <div class="alarm-banner warn" id="b_man">
+    <span><svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>Manual mode — sensors ignored, switch off manually</span>
+  </div>
+
+  <!-- ── পানির লেভেল ── -->
+  <div class="section-title">Water Level</div>
+  <div class="glass-card">
+    <div class="tank-wrap">
+      <div class="tank">
+        <div class="fill" id="fill" style="height:0"></div>
+        <div class="mk" id="mkU" style="color:var(--success)">Upper</div>
+        <div class="mk" id="mkL" style="color:var(--danger)">Lower</div>
+      </div>
+      <div class="tank-info">
+        <div class="big"><span id="pct">--</span><small>%</small></div>
+        <div class="tank-sub"><span id="ltr">--</span> L of <span id="vol">--</span> L</div>
+        <div class="load-status" id="pump"><span class="dot"></span><span id="pumpTxt">Pump OFF</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── কন্ট্রোল (Quick Settings রো স্টাইল) ── -->
+  <div class="section-title">Controls</div>
+
+  <div class="qs-row" onclick="cmd('AUTO',{v:S&&S.auto_enabled?0:1})">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg></div>
+    <div class="qs-lbl"><div class="name">Automatic Filling</div><div class="state" id="st_auto">Disabled</div></div>
+    <label class="switch"><input type="checkbox" id="sw_auto" aria-label="Automatic filling" tabindex="-1"><span class="slider"></span></label>
+  </div>
+
+  <div class="qs-row" onclick="cmd('SEMI')">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg></div>
+    <div class="qs-lbl"><div class="name">Semi Automatic</div><div class="state" id="st_semi">Off</div></div>
+    <label class="switch"><input type="checkbox" id="sw_semi" aria-label="Semi automatic" tabindex="-1"><span class="slider"></span></label>
+  </div>
+
+  <div class="qs-row warn" onclick="manualTap()">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg></div>
+    <div class="qs-lbl"><div class="name">Manual Pump</div><div class="state" id="st_man">Off</div></div>
+    <label class="switch"><input type="checkbox" id="sw_man" aria-label="Manual pump" tabindex="-1"><span class="slider"></span></label>
+  </div>
+
+  <!-- ── লাইভ স্ট্যাটাস ── -->
+  <div class="section-title">Live Status</div>
+  <div class="stat-grid">
+    <div class="mini-card">
+      <div class="mc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
+      <div><b id="rt">--</b><span class="l">Run time today (h)</span></div>
+    </div>
+    <div class="mini-card">
+      <div class="mc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></div>
+      <div><b id="rate">--</b><span class="l">Supply rate (L/min)</span></div>
+    </div>
+    <div class="mini-card">
+      <div class="mc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"></line><polyline points="8 7 12 3 16 7"></polyline><polyline points="8 17 12 21 16 17"></polyline></svg></div>
+      <div><b id="dist">--</b><span class="l">Sensor distance (cm)</span></div>
+    </div>
+    <div class="mini-card">
+      <div class="mc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></div>
+      <div><b id="dry">--</b><span class="l">Dry run sensor</span></div>
+    </div>
+  </div>
+
+  <!-- ── আজকের সারাংশ ── -->
+  <div class="section-title">Today</div>
+  <div class="glass-card">
+    <div class="rw"><span>Fill cycles</span><b id="s_fc">--</b></div>
+    <div class="rw"><span>Water filled</span><b id="s_l">--</b></div>
+    <div class="rw"><span>Level min / max</span><b id="s_mm">--</b></div>
+    <div class="rw"><span>Total pump hours</span><b id="s_tot">--</b></div>
+    <div class="rw"><span>Last stop reason</span><b id="s_ls">--</b></div>
+  </div>
+
+  <!-- See Details: খুলবে tankguarddetailssum.html -->
+  <a class="see-details-btn" href="tankguarddetailssum.html">See Details <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></a>
+  <div class="section-title">7-day pump run time</div>
+  <div class="glass-card"><div class="bars" id="bars"></div></div>
+</div>
+
+<!-- ── ম্যানুয়াল পাম্প কনফার্মেশন ── -->
+<div class="modal-overlay" id="dlg" onclick="if(event.target===this) closeDlg()">
+  <div class="modal-box">
+    <div class="modal-title-row">
+      <h3>Start manual pump?</h3>
+      <button class="modal-close" onclick="closeDlg()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="hint" style="margin-bottom:6px;font-size:12px;">Manual mode ignores all sensors. The pump will NOT stop at the upper level or on dry run. You must switch it off yourself.</div>
+    <button class="primary-btn" style="background:var(--warn)" id="dY">Start pump</button>
+    <button class="btn-t" id="dN">Cancel</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── কানেকশন কনফিগ (আগের Tank Guard কোডের মতোই) ──
+const $ = id => document.getElementById(id);
+// ── কানেকশন: IP ও Device Password মেইন অ্যাপ (Devices) ম্যানেজ করে; এই পেজ শুধু সেখান থেকে পড়ে ──
+function conn() { const q = k => localStorage.getItem(k) || ''; return { ip: q('ascend_host') || q('ascend_ip'), key: q('ascend_key') }; /* mDNS hostname আগে (স্থির পরিচয়), না থাকলে IP */ }
+const TGK = 'tgr_' + (localStorage.getItem('qvx_active_device') || ''); // গ্রাফ ক্যাশ ডিভাইস অনুযায়ী আলাদা
+let C = conn(),
+    S = null, H = JSON.parse(localStorage.getItem(TGK) || '{}'), rh = [], loaded = 0;
+
+// ── সার্ভার (Supabase) ডিভাইসে নিজে থেকে সেট হয়ে যায় — ইউজারকে কিছু বসাতে হয় না ──
+const SB_URL = 'https://ydiqmuwusriwjhgmvrpi.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaXFtdXd1c3Jpd2poZ212cnBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNDA1MDgsImV4cCI6MjA5NjkxNjUwOH0.uRVR42S9ugEQk5W4ivIZODFDa9lXp3j5rKnwvMhehkk'; // anon (public) key
+const UP_URL = SB_URL + '/rest/v1/tank_guard_daily';   // ডিভাইস দৈনিক সামারি এখানে আপলোড করে (বদলায়নি)
+const RUN_URL = SB_URL + '/rest/v1/rpc/get_tank_pump_run';      // ৭ দিনের পাম্প রান-টাইম গ্রাফ এই টেবিল থেকে পড়ে (RPC: শুধু নিজের ডিভাইস আইডি দিয়ে)
+async function ensureServer() {
+  if (!S) return;
+  const sig = C.ip + '|' + UP_URL;
+  if (S.upload_configured && localStorage.getItem('tg_up_sig') === sig) return;
+  const r = await api('SET_UPLOAD', { url: UP_URL, upkey: SB_KEY, auto: 1 });
+  if (r.ok) localStorage.setItem('tg_up_sig', sig);
+}
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2600); }
+
+async function api(p, q = {}) {
+  C = conn();
+  const u = new URLSearchParams(q).toString();
+  try {
+    // mDNS আগে → IP ফলব্যাক → দুটোই ফেইল করলে অটো-সিংক (QVX.net, app.js)
+    const r = await QVX.net.req(QVX.net.active(), '/' + p + (u ? '?' + u : ''), { timeout: 6000 });
+    return r.status == 401 ? { ok: false, error: 'Wrong password — update it from Devices' } : await r.json();
+  } catch (e) { return { ok: false, error: 'Device not reachable' }; }
+}
+async function cmd(p, q) { const r = await api(p, q); toast(r.ok ? 'Done' : (r.error || 'Failed')); poll(); return r; }
+
+function setCon(txt, off) { const e = $('conStatus'); e.textContent = '● ' + txt; e.classList.toggle('offline', !!off); }
+
+// ── ম্যানুয়াল পাম্প: চালু করার আগে কনফার্মেশন ──
+function closeDlg() { $('dlg').classList.remove('show'); }
+function manualTap() { if (S && S.mode == 'manual') cmd('MANUAL', { v: 0 }); else $('dlg').classList.add('show'); }
+$('dN').onclick = closeDlg;
+$('dY').onclick = () => { closeDlg(); cmd('MANUAL', { v: 1 }); };
+
+function render() {
+  const s = S, ok = s.sensor_ok;
+  $('pct').textContent = ok ? s.level_pct : '--';
+  $('ltr').textContent = ok ? Math.round(s.liters) : '--';
+  $('vol').textContent = Math.round(s.tank_volume);
+  $('fill').style.height = (ok ? s.level_pct : 0) + '%';
+  $('mkU').style.bottom = s.upper + '%';
+  $('mkL').style.bottom = s.lower + '%';
+  $('pump').classList.toggle('on', !!s.pump_on);
+  $('pumpTxt').textContent = 'Pump ' + (s.pump_on ? 'ON (' + s.mode + ')' : 'OFF');
+
+  $('sw_auto').checked = !!s.auto_enabled;  $('st_auto').textContent = s.auto_enabled ? 'Enabled' : 'Disabled';
+  $('sw_semi').checked = s.mode == 'semi';  $('st_semi').textContent = s.mode == 'semi' ? 'Active' : 'Off';
+  $('sw_man').checked = s.mode == 'manual'; $('st_man').textContent = s.mode == 'manual' ? 'Running — sensors ignored' : 'Off';
+
+  $('b_dry').classList.toggle('show', !!s.dry_run_fault);
+  $('b_sen').classList.toggle('show', !ok);
+  $('b_man').classList.toggle('show', s.mode == 'manual');
+
+  $('rt').textContent = s.run_hours_today.toFixed(2);
+  $('dist').textContent = s.dist_cm < 0 ? '--' : s.dist_cm.toFixed(0);
+  $('dry').textContent = s.dry_run_fault ? 'FAULT' : 'OK';
+  $('dry').style.color = s.dry_run_fault ? 'var(--danger)' : 'var(--success)';
+  $('s_tot').textContent = s.run_hours_total.toFixed(2) + ' h';
+  $('s_ls').textContent = s.last_stop;
+
+  // সাপ্লাই রেট: পাম্প চলাকালীন গত ~৬০ সেকেন্ডের আসল লিটার বৃদ্ধি থেকে
+  const now = Date.now(), L = s.raw_pct * s.tank_volume / 100;
+  if (s.pump_on && ok && s.mode != 'manual') {
+    rh.push([now, L]); rh = rh.filter(x => now - x[0] <= 90000);
+    const a = rh[0], dt = (now - a[0]) / 60000;
+    $('rate').textContent = dt >= 0.75 ? Math.max(0, (L - a[1]) / dt).toFixed(1) : '...';
+  } else { rh = []; $('rate').textContent = '--'; }
+}
+
+// ৭টা উলম্ব বার — ডানের শেষটা আজকের দিন (Digital Wellbeing স্টাইল); ডাটা না থাকা দিন খালি বার
+function drawBars(base) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(base || '')) { const n = new Date(); base = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
+  const p = base.split('-').map(Number), t0 = Date.UTC(p[0], p[1] - 1, p[2]), W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const days = [...Array(7)].map((_, i) => { const d = new Date(t0 - (6 - i) * 864e5); return { k: d.toISOString().slice(0, 10), w: W[d.getUTCDay()], today: i == 6 }; });
+  const mx = Math.max(15, ...days.map(d => H[d.k] || 0));
+  const fmt = m => m >= 60 ? (m / 60).toFixed(1) + 'h' : m + 'm';
+  $('bars').innerHTML = days.map(d => { const v = H[d.k] || 0; return `<div class="bcol${d.today ? ' today' : ''}${v ? '' : ' blank'}"><div class="bval">${v ? fmt(v) : ''}</div><div class="btrack"><i style="height:${v ? Math.max(4, v / mx * 100) : 4}%"></i></div><div class="blbl">${d.today ? 'Today' : d.w}</div></div>`; }).join('');
+}
+
+// ── গত ৬ দিনের পাম্প রান-টাইম Supabase-এর tank_pump_run টেবিল থেকে — শুধু এই ডিভাইসের সারি; আজকের দিন ডিভাইস থেকে (sum() এ) ──
+// ডিভাইস আইডি: (১) ডিভাইসের status JSON-এ থাকলে সেটা, (২) নাহলে নিচের SB_DEVICE_ID।
+// আইডি না পেলে সার্ভার থেকে কিছুই আনা হয় না — যাতে অন্য ডিভাইসের ডাটা কখনো না মেশে।
+const SB_DEVICE_ID = '';          // যেমন: 'A4CF12345678' (১২ অক্ষরের MAC, কোলন ছাড়া — কোলন থাকলেও নিজে বাদ দেওয়া হয়)
+const SB_DEVICE_COL = 'device_id'; // টেবিলের ডিভাইস আইডি কলামের নাম
+let histId = '', histTry = 0;
+function devId() { const v = String(SB_DEVICE_ID || (S && (S.device_id || S.deviceId || S.mac || S.id)) || '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase(); return v.length === 12 ? v : ''; }
+function ymd(t) { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+async function loadHistory() {
+  const id = devId();
+  if (!id || id === histId || Date.now() - histTry < 60000) return;
+  histTry = Date.now();
+  try {
+    const from = ymd(Date.now() - 6 * 864e5), to = ymd(Date.now() - 864e5); // আজকের দিন বাদ (ডিভাইস থেকে আসে)
+    const r = await fetch(RUN_URL, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_device_id: id, p_from: from, p_to: to }) }); // সার্ভার ফাংশন শুধু এই device_id-র সারি ফেরত দেয়
+    if (!r.ok) return;
+    (await r.json()).forEach(x => { if (x.date) H[String(x.date).slice(0, 10)] = Math.round((Number(x.run_hours) || 0) * 60); });
+    histId = id;
+    const k = Object.keys(H).sort().slice(-14), n = {}; k.forEach(d => n[d] = H[d]); H = n;
+    localStorage.setItem(TGK, JSON.stringify(H));
+    drawBars(S && S.date ? S.date : undefined);
+  } catch (e) {}
+}
+
+async function sum() {
+  const r = await api('SUMMARY'); if (!r.ok) return;
+  const t = r.today;
+  $('s_fc').textContent = t.fill_count;
+  $('s_l').textContent = Math.round(t.liters_filled) + ' L';
+  $('s_mm').textContent = t.fill_count || t.max_pct ? t.min_pct.toFixed(0) + '% / ' + t.max_pct.toFixed(0) + '%' : '--';
+  // ৭ দিনের গ্রাফ: পাম্প রান-টাইম (মিনিট) — আজকের ও (থাকলে) গতকালের পেন্ডিং সামারি থেকে
+  [r.pending, t].forEach(x => { if (x && x.date) H[x.date] = Math.round(x.run_hours * 60); });
+  const k = Object.keys(H).sort().slice(-14), n = {}; k.forEach(d => n[d] = H[d]); H = n;
+  localStorage.setItem(TGK, JSON.stringify(H));
+  drawBars(t.date);
+}
+
+
+// ── ডিভাইস আপডেট: ফার্মওয়্যার snake_case পাঠায় (update_available…), পপআপ camelCase চায় — তাই রূপান্তর ──
+function tgUpd(s) {
+  return { updateAvailable: !!s.update_available, latestVersion: s.latest_version || '', updateNotes: s.update_notes || '',
+           updateType: s.update_type || 'patch', updateInProgress: !!s.update_in_progress, fw: s.fw || '' };
+}
+async function installDeviceUpdate(btn, close) {
+  if (!confirm('Once the device update starts, it will restart on its own and stay offline for a while. Do you want to proceed?')) return;
+  btn.disabled = true; btn.innerText = 'Updating…';
+  const r = await api('INSTALL_UPDATE');
+  if (r.ok) { btn.innerText = 'Rebooting…'; if (close) setTimeout(close, 1500); }
+  else {
+    btn.disabled = false; btn.innerText = 'Update Device';
+    toast(r.error === 'pump_running' ? 'Stop the pump first, then update' : (r.error || 'Update failed'));
+  }
+}
+
+async function poll() {
+  const r = await api('status');
+  if (r.ok) {
+    S = r; setCon('Online', false); render(); ensureServer(); loadHistory();
+    if (r.update_available) QVX.deviceUpdatePopup(tgUpd(r), installDeviceUpdate);
+    if (Date.now() - loaded > 30000) { loaded = Date.now(); sum(); }
+  } else {
+    S = null; setCon(r.error && r.error.indexOf('Wrong password') == 0 ? 'Wrong password' : 'Offline', true);
+  }
+}
+drawBars(); loadHistory(); poll(); setInterval(() => { if (!document.hidden) poll(); }, 2000);
+</script>
+<!-- বটম নেভিগেশন: Node Pro-র মতোই QVX.nav দিয়ে বসে -->
+<script>QVX.nav('');</script>
+<script>
+// ডিভাইসের কাস্টম নাম (যেমন "Roof Tank") টাইটেলের পাশে — Node Pro-র মতো
+(function () {
+  var d = QVX.find(localStorage.getItem('qvx_active_device') || '');
+  var el = document.getElementById('devName');
+  if (!d || !d.name) return;
+  var t = QVX.T && QVX.T[d.type];
+  if (t && d.name === t.n) return; // ডিফল্ট নাম হলে লুকানো থাকবে
+  el.textContent = d.name; el.title = d.name; el.hidden = false;
+})();
+</script>
+<script src="lock.js"></script>
+<script>
+// ব্যাক বাটন: আগের পেজে ফিরে যায়; হিস্ট্রি না থাকলে Devices পেজে
+function qvxGoBack() {
+  if (window.history.length > 1) window.history.back();
+  else location.href = 'devices.html';
+}
+</script>
+</body>
+</html>

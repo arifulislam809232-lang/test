@@ -1,0 +1,330 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css"><script src="app.js"></script><title>My Hub</title><style>
+/* My Hub — অ্যাপল-ধাঁচের মিনিমাল স্টাইল; রঙ আসে theme.css-এর ভ্যারিয়েবল থেকে (লাইট/ডার্ক অটো) */
+.mh{max-width:1080px;margin:0 auto;padding:0 16px}
+.mh-hero{padding:20px 4px 16px}.mh-hero small{display:block;font-size:13px;font-weight:500;color:var(--text-dim);margin-bottom:6px}
+.mh-hero h1{font-size:32px;font-weight:700;letter-spacing:-.8px;line-height:1.1}
+.mh-grid{display:grid;gap:16px}
+@media(min-width:900px){.mh-grid{grid-template-columns:1.15fr 1fr;align-items:start}.mh-sched{grid-row:span 2}.mh-hero h1{font-size:38px}}
+.hc{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:18px;min-width:0}
+.hc-h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.hc-h h2{flex:1;font-size:17px;font-weight:700;letter-spacing:-.2px}
+.hc-i{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);flex:none}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.hc button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ib{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--text-dim);display:flex;align-items:center;justify-content:center;flex:none;transition:background .15s,color .15s}
+.ib:hover{background:var(--input-bg)}.ib:active{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.ib.ok{color:var(--success)}.ib.dg:active{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.hc input,.hc textarea,.md input{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font:inherit;font-size:15px;outline:0;-webkit-user-select:text;user-select:text;transition:border-color .15s,box-shadow .15s}
+.hc input:focus,.hc textarea:focus,.md input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.hc textarea{resize:vertical;min-height:150px;line-height:1.5}
+.b1,.b2{border:0;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:opacity .15s,transform .1s}
+.b1{background:var(--accent);color:var(--on-accent,#fff)}.b2{background:var(--input-bg);color:var(--text)}
+.b1:active,.b2:active{transform:scale(.97);opacity:.85}.b1.dg{background:var(--danger);color:#fff}
+.rts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:12px}.rts::-webkit-scrollbar{display:none}
+.rt{flex:none;padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px}
+.rt.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}.rt .i{width:15px;height:15px}
+.bar{display:flex;align-items:center;gap:4px;margin-bottom:12px}.bar .sp{flex:1}
+.seg{display:flex;background:var(--input-bg);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--text-dim);padding:5px 12px;border-radius:8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px}
+.seg button.on{background:var(--bg-card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.st{font-size:12px;color:var(--text-dim);margin-top:8px;height:16px;transition:opacity .4s}
+.day{margin-bottom:14px}.day h3{font-size:13px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin:0 2px 6px;display:flex;align-items:center;gap:8px}
+.tag{font-size:10px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);text-transform:none;letter-spacing:0}
+.ev{display:flex;gap:12px;padding:10px 12px;border-radius:12px;background:var(--input-bg);margin-bottom:6px;font-size:14px;align-items:baseline}
+.ev time{flex:none;min-width:84px;font-size:12px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}.ev span{flex:1;min-width:0;word-break:break-word}
+.tw{overflow-x:auto;border:1px solid var(--border);border-radius:14px;margin-bottom:10px;-webkit-overflow-scrolling:touch}
+.tb{width:100%;border-collapse:collapse;font-size:14px;min-width:600px}
+.tb th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-dim);text-align:left;padding:9px 10px;background:var(--input-bg);white-space:nowrap}
+.tb td{padding:6px 8px;border-top:1px solid var(--border);vertical-align:middle}
+.hc .tb input,.hc .tb select{padding:8px 9px;border-radius:9px;font-size:14px;width:100%;min-width:0;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font:inherit;font-size:14px;outline:0}
+.hc .tb input:focus,.hc .tb select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.tb .c-d{width:118px}.tb .c-p{width:74px}.tb .c-t{width:208px}.tb .c-r{width:92px}.tb .c-x{width:44px}
+.tm{display:flex;align-items:center;gap:4px}.tm span{color:var(--text-dim)}
+.vw td{padding:10px 12px}.vw .dc{font-weight:700;vertical-align:top;white-space:nowrap}.vw .dc .tag{margin-left:6px}.vw .tc{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.em{text-align:center;color:var(--text-dim);font-size:14px;padding:22px 8px;line-height:1.5}
+.add{display:flex;gap:8px;flex-wrap:wrap}.add input[type=text]{flex:1 1 160px;min-width:0}.add input[type=date]{flex:0 0 auto;width:auto}
+.fl{display:flex;align-items:center;gap:6px;margin:14px 0 6px}.fl .sp{flex:1}
+.fl .seg button{padding:4px 10px;font-size:12px}
+.td{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--border)}.td:last-child{border-bottom:0}
+.ck{width:24px;height:24px;border-radius:50%;border:1.8px solid var(--text-dim);background:transparent;color:transparent;display:flex;align-items:center;justify-content:center;flex:none;padding:0;transition:all .15s}
+.ck .i{width:14px;height:14px;stroke-width:2.4}.td.dn .ck{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.td .tx{flex:1;min-width:0;font-size:15px;word-break:break-word}.td.dn .tx{text-decoration:line-through;color:var(--text-dim)}
+.due{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--text-dim);margin-top:2px}.due .i{width:12px;height:12px}.due.od{color:var(--danger)}
+.ft{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-dim);margin-top:10px}
+.ft button{border:0;background:none;color:var(--accent);font-size:12px;font-weight:600}
+.nw{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;margin-bottom:12px;border-radius:12px;font-size:13px;line-height:1.5;color:var(--text);background:color-mix(in srgb,var(--danger) 12%,transparent);border:1px solid color-mix(in srgb,var(--danger) 35%,transparent)}.nw .i{color:var(--danger);margin-top:1px}.nw b{display:block;margin-bottom:2px}
+.nf{display:flex;flex-direction:column;gap:8px}.nf .row2{display:flex;gap:8px}
+.nt{padding:12px 14px;border-radius:14px;background:var(--input-bg);margin-top:10px}
+.nt-h{display:flex;align-items:center;gap:2px}.nt-h b{flex:1;font-size:15px;min-width:0;word-break:break-word}
+.nt p{font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;margin:4px 0 0;color:var(--text)}
+.md{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.md[hidden]{display:none}.mb{width:100%;max-width:380px;background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:20px;margin-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.mb h3{font-size:17px;font-weight:700;margin-bottom:6px}.mb p{font-size:14px;color:var(--text-dim);margin-bottom:12px;line-height:1.45}.mb p:empty{display:none}
+.mbtn{display:flex;gap:8px;margin-top:14px}.mbtn button{flex:1}
+@media(min-width:600px){.md{align-items:center}.mb{margin-bottom:0}}
+</style></head>
+<body class="qvx-themed-body">
+
+<!-- আইকন স্প্রাইট (ইনলাইন SVG) — সব আইকন এখান থেকে <use> দিয়ে আসে -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L6.8 5M3.5 12l1.2 1.2L6.8 11M3.5 18l1.2 1.2L6.8 17"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5L14 3.5Z"/><path d="M14 3.5v4h4M9 12.5h6M9 16h4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 19l1-12M9 7V4.5h6V7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m14.5 7.5 3 3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M3.5 15h17M9.5 4.5v15"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5M12 17.4v.1"/></symbol>
+</defs></svg>
+
+<main class="mh">
+  <div class="mh-hero"><small>Personal organiser</small><h1>My Hub</h1></div>
+  <div class="mh-grid">
+
+    <!-- কার্ড ১: শিডিউল ও রুটিন -->
+    <section class="hc mh-sched">
+      <div class="hc-h"><div class="hc-i"><svg class="i"><use href="#i-cal"/></svg></div><h2>Schedule &amp; Routine</h2></div>
+      <div class="rts" id="rts"></div>
+      <div class="bar">
+        <div class="seg"><button id="m-tbl"><svg class="i" style="width:14px;height:14px"><use href="#i-grid"/></svg>Table</button><button id="m-edit"><svg class="i" style="width:14px;height:14px"><use href="#i-edit"/></svg>Text</button><button id="m-view"><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg>View</button></div>
+        <span class="sp"></span>
+        <button class="ib" id="r-ren" aria-label="Rename routine"><svg class="i"><use href="#i-edit"/></svg></button>
+        <button class="ib dg" id="r-del" aria-label="Delete routine"><svg class="i"><use href="#i-trash"/></svg></button>
+      </div>
+      <div id="s-edit"><textarea id="s-raw" spellcheck="false" placeholder="Type or paste your routine, e.g.&#10;Saturday&#10;9:00 - 10:00 Circuit Theory&#10;11:00 - 12:30 Workshop&#10;Sunday: 10am - 11am Math"></textarea><div class="st" id="s-st"></div></div>
+      <div id="s-tbl" hidden></div>
+      <div id="s-view" hidden></div>
+    </section>
+
+    <!-- কার্ড ২: টু-ডু লিস্ট -->
+    <section class="hc">
+      <div class="hc-h"><div class="hc-i"><svg class="i"><use href="#i-list"/></svg></div><h2>To-Do List</h2></div>
+      <div class="add"><input type="text" id="t-in" maxlength="200" placeholder="Add a task or reminder" autocomplete="off"><input type="date" id="t-due" aria-label="Deadline"><button class="b1" id="t-add"><svg class="i"><use href="#i-plus"/></svg>Add</button></div>
+      <div class="fl"><div class="seg" id="t-f"><button data-f="all" class="on">All</button><button data-f="open">Active</button><button data-f="done">Done</button></div></div>
+      <div id="t-list"></div>
+      <div class="ft"><span id="t-cnt"></span><button id="t-clr">Clear completed</button></div>
+    </section>
+
+    <!-- কার্ড ৩: কুইক নোটস -->
+    <section class="hc">
+      <div class="hc-h"><div class="hc-i"><svg class="i"><use href="#i-note"/></svg></div><h2>Quick Notes &amp; Info</h2></div>
+      <div class="nw" role="note"><svg class="i"><use href="#i-warn"/></svg><div><b>Do not store passwords, PINs or OTPs here</b>Anyone holding this phone can ask the assistant to read these notes out. Keep only room numbers, class info and general notes.</div></div>
+      <div class="nf"><input type="text" id="n-ti" maxlength="80" placeholder="Title (optional) — e.g. Room 204, Lab notes" autocomplete="off"><textarea id="n-tx" style="min-height:90px" placeholder="Write a note, room number or snippet (no passwords)"></textarea>
+        <div class="row2"><button class="b1" id="n-save"><svg class="i"><use href="#i-check"/></svg><span id="n-lbl">Save note</span></button><button class="b2" id="n-can" hidden>Cancel</button></div></div>
+      <div id="n-list"></div>
+    </section>
+  </div>
+</main>
+
+<!-- মোডাল: নাম/কনফার্ম -->
+<div class="md" id="md" hidden><div class="mb"><h3 id="md-t"></h3><p id="md-m"></p><input id="md-i" maxlength="40"><div class="mbtn"><button class="b2" id="md-c">Cancel</button><button class="b1" id="md-ok">OK</button></div></div></div>
+
+<script>
+QVX.header(''); QVX.nav('myhub');
+(function () {
+  // ── স্টোরেজ: সব ডাটা JSON হিসেবে localStorage-এ ──
+  var K = { r: 'qvx_myhub_routines', t: 'qvx_myhub_todos', n: 'qvx_myhub_notes' };
+  function rd(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } }
+  function wr(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { QVX.toast('Storage full'); } last = sig(); }
+  function sig() { return [K.r, K.t, K.n].map(function (k) { return localStorage.getItem(k) || ''; }).join('|'); }
+  var last = '';
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function e(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function ic(n) { return '<svg class="i"><use href="#i-' + n + '"/></svg>'; }
+
+  // ── মোডাল (prompt/confirm-এর বদলে) ──
+  var mcb = null;
+  function ask(o, cb) {
+    $('md-t').textContent = o.title; $('md-m').textContent = o.msg || '';
+    var inp = $('md-i'); inp.hidden = !o.input; inp.value = o.val || '';
+    var ok = $('md-ok'); ok.textContent = o.ok || 'OK'; ok.className = 'b1' + (o.danger ? ' dg' : '');
+    mcb = cb; $('md').hidden = false; if (o.input) setTimeout(function () { inp.focus(); inp.select(); }, 50);
+  }
+  function mclose() { $('md').hidden = true; mcb = null; }
+  $('md-c').onclick = mclose;
+  $('md').onclick = function (ev) { if (ev.target === this) mclose(); };
+  $('md-ok').onclick = function () { var f = mcb, v = $('md-i').value.trim(); if (!$('md-i').hidden && !v) return; mclose(); if (f) f(v); };
+  $('md-i').onkeydown = function (ev) { if (ev.key === 'Enter') $('md-ok').click(); if (ev.key === 'Escape') mclose(); };
+
+  // ══ কার্ড ১: রুটিন ══
+  var parse = QVX.hub.parse; // পার্সার শেয়ার্ড (app.js) — অ্যাসিস্ট্যান্টও একই ফাংশন ব্যবহার করে
+  var R = rd(K.r, { v: 1, active: '', items: [] }), mode = 'tbl', tmr = null;
+  if (!Array.isArray(R.items)) R.items = [];
+  function newR(name) { var o = { id: uid(), name: name, raw: '', parsed: [], rows: [], updated: Date.now() }; R.items.push(o); R.active = o.id; return o; }
+  if (!R.items.length) newR('My Routine');
+  function cr() { for (var i = 0; i < R.items.length; i++) if (R.items[i].id === R.active) return R.items[i]; R.active = R.items[0].id; return R.items[0]; }
+  function saveR() { wr(K.r, R); }
+  // ── টেবিল: Day | Period | Time window | Room (+ ঐচ্ছিক Subject) — সেভ হয় routine.rows JSON হিসেবে ──
+  var DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], ORD = [6, 0, 1, 2, 3, 4, 5];
+  function dm() { var c = cr(); return (c.raw || (c.rows && c.rows.length)) ? 'view' : 'tbl'; }
+  function rowsOf(c) { return c.rows || (c.rows = []); }
+  function f12(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); if (!m) return t || ''; var h = +m[1]; return ((h % 12) || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  function srt(rows) { return rows.slice().sort(function (a, b) { return (ORD.indexOf(a.dayIdx) - ORD.indexOf(b.dayIdx)) || ((parseInt(a.period, 10) || 0) - (parseInt(b.period, 10) || 0)) || String(a.start).localeCompare(String(b.start)); }); }
+  function rowHtml(x) {
+    return '<tr data-id="' + x.id + '"><td><select data-k="day" aria-label="Day">' + DN.map(function (d) { return '<option' + (d === x.day ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select></td>' +
+      '<td><input data-k="period" value="' + e(x.period || '') + '" placeholder="1" maxlength="10" aria-label="Period"></td>' +
+      '<td><div class="tm"><input type="time" data-k="start" value="' + e(x.start || '') + '" aria-label="Start"><span>–</span><input type="time" data-k="end" value="' + e(x.end || '') + '" aria-label="End"></div></td>' +
+      '<td><input data-k="room" value="' + e(x.room || '') + '" placeholder="204" maxlength="20" aria-label="Room number"></td>' +
+      '<td><input data-k="subject" value="' + e(x.subject || '') + '" placeholder="Optional" maxlength="80" aria-label="Subject"></td>' +
+      '<td><button class="ib dg" data-a="rm" aria-label="Delete row">' + ic('trash') + '</button></td></tr>';
+  }
+  function rTB() {
+    var rows = rowsOf(cr());
+    $('s-tbl').innerHTML = '<div class="tw"><table class="tb"><thead><tr><th class="c-d">Day</th><th class="c-p">Period</th><th class="c-t">Time window</th><th class="c-r">Room</th><th>Subject</th><th class="c-x"></th></tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>' +
+      (rows.length ? '' : '<div class="em">No periods yet. Tap Add row to create your first one.</div>') + '<button class="b2" id="tb-add">' + ic('plus') + 'Add row</button><div class="st" id="tb-st"></div>';
+  }
+  function vTbl(rows) {
+    var s = srt(rows), td = new Date().getDay(), cnt = {}, seen = {}; s.forEach(function (x) { cnt[x.dayIdx] = (cnt[x.dayIdx] || 0) + 1; });
+    return '<div class="tw"><table class="tb vw"><thead><tr><th>Day</th><th>Period</th><th>Time</th><th>Room</th><th>Subject</th></tr></thead><tbody>' + s.map(function (x) {
+      var first = !seen[x.dayIdx]; seen[x.dayIdx] = 1;
+      return '<tr>' + (first ? '<td rowspan="' + cnt[x.dayIdx] + '" class="dc">' + e(x.day) + (x.dayIdx === td ? '<span class="tag">Today</span>' : '') + '</td>' : '') +
+        '<td>' + e(x.period || '–') + '</td><td class="tc">' + e(x.start ? f12(x.start) + (x.end ? ' – ' + f12(x.end) : '') : '–') + '</td><td>' + e(x.room || '–') + '</td><td>' + e(x.subject || '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  function rS() {
+    var c = cr(), rows = rowsOf(c);
+    $('rts').innerHTML = R.items.map(function (x) { return '<button class="rt' + (x.id === c.id ? ' on' : '') + '" data-id="' + x.id + '">' + e(x.name) + '</button>'; }).join('') + '<button class="rt" id="r-new">' + ic('plus') + 'New</button>';
+    $('m-tbl').className = mode === 'tbl' ? 'on' : ''; $('m-edit').className = mode === 'edit' ? 'on' : ''; $('m-view').className = mode === 'view' ? 'on' : '';
+    $('s-tbl').hidden = mode !== 'tbl'; $('s-edit').hidden = mode !== 'edit'; $('s-view').hidden = mode !== 'view';
+    if (mode === 'tbl') rTB();
+    if (mode === 'edit') { if ($('s-raw') !== document.activeElement) $('s-raw').value = c.raw; }
+    if (mode === 'view') {
+      var g = [], map = {}, td = new Date().getDay();
+      c.parsed.forEach(function (p) { var k = p.day || '_'; if (!map[k]) { map[k] = { l: p.day || 'General', idx: p.idx, a: [] }; g.push(map[k]); } map[k].a.push(p); });
+      var tx = g.map(function (d) {
+        return '<div class="day"><h3>' + e(d.l) + (d.idx === td ? '<span class="tag">Today</span>' : '') + '</h3>' + d.a.map(function (p) {
+          return '<div class="ev"><time>' + e(p.start ? p.start + (p.end ? ' – ' + p.end : '') : '—') + '</time><span>' + e(p.title) + '</span></div>'; }).join('') + '</div>'; }).join('');
+      $('s-view').innerHTML = (rows.length ? vTbl(rows) : '') + (tx ? (rows.length ? '<h3 style="font-size:13px;font-weight:700;color:var(--text-dim);margin:16px 2px 8px">FROM TEXT</h3>' : '') + tx : '') || '<div class="em">Nothing here yet. Use the Table tab to add periods, or the Text tab to paste a routine.</div>';
+    }
+  }
+  // টেবিল এডিট: টাইপ করলেই অটো-সেভ (রি-রেন্ডার ছাড়া, যাতে ফোকাস না হারায়)
+  var ttm = null;
+  function tbEdit(ev) {
+    var el = ev.target, k = el.getAttribute && el.getAttribute('data-k'), tr = el.closest ? el.closest('tr') : null; if (!k || !tr) return;
+    var x = rowsOf(cr()).filter(function (r) { return r.id === tr.getAttribute('data-id'); })[0]; if (!x) return;
+    x[k] = el.value; if (k === 'day') x.dayIdx = DN.indexOf(el.value);
+    if ($('tb-st')) $('tb-st').textContent = 'Saving…'; clearTimeout(ttm);
+    ttm = setTimeout(function () { cr().updated = Date.now(); saveR(); if ($('tb-st')) $('tb-st').textContent = 'Saved · ' + rowsOf(cr()).length + ' rows'; }, 300);
+  }
+  $('s-tbl').addEventListener('input', tbEdit); $('s-tbl').addEventListener('change', tbEdit);
+  $('s-tbl').onclick = function (ev) {
+    var b = ev.target.closest('button'); if (!b) return; var c = cr(), rows = rowsOf(c);
+    if (b.id === 'tb-add') {
+      var l = rows[rows.length - 1];
+      rows.push({ id: uid(), day: l ? l.day : 'Saturday', dayIdx: l ? l.dayIdx : 6, period: l ? String((parseInt(l.period, 10) || 0) + 1) : '1', start: '', end: '', room: l ? l.room : '', subject: '' });
+      c.updated = Date.now(); saveR(); rTB(); var ps = $('s-tbl').querySelectorAll('tbody tr:last-child input'); if (ps[0]) ps[0].focus();
+    } else if (b.getAttribute('data-a') === 'rm') {
+      var id = b.closest('tr').getAttribute('data-id'); c.rows = rows.filter(function (r) { return r.id !== id; }); c.updated = Date.now(); saveR(); rTB();
+    }
+  };
+  $('rts').onclick = function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.id === 'r-new') return ask({ title: 'New routine', msg: 'Give it a name, like Exam Routine.', input: 1, ok: 'Create' }, function (v) { newR(v); mode = 'tbl'; saveR(); rS(); });
+    R.active = b.getAttribute('data-id'); mode = dm(); saveR(); rS();
+  };
+  $('r-ren').onclick = function () { ask({ title: 'Rename routine', input: 1, val: cr().name, ok: 'Save' }, function (v) { cr().name = v; saveR(); rS(); }); };
+  $('r-del').onclick = function () {
+    ask({ title: 'Delete routine?', msg: '"' + cr().name + '" and its schedule will be removed.', ok: 'Delete', danger: 1 }, function () {
+      R.items = R.items.filter(function (x) { return x.id !== R.active; }); if (!R.items.length) newR('My Routine'); R.active = R.items[0].id; mode = dm(); saveR(); rS(); });
+  };
+  $('m-tbl').onclick = function () { mode = 'tbl'; rS(); };
+  $('m-edit').onclick = function () { mode = 'edit'; rS(); };
+  $('m-view').onclick = function () { mode = 'view'; rS(); };
+  // টাইপ করলেই অটো-সেভ + পার্স
+  $('s-raw').oninput = function () {
+    var c = cr(), v = this.value; $('s-st').textContent = 'Saving…'; $('s-st').style.opacity = 1; clearTimeout(tmr);
+    tmr = setTimeout(function () { c.raw = v; c.parsed = parse(v); c.updated = Date.now(); saveR(); $('s-st').textContent = 'Saved · ' + c.parsed.length + ' items'; }, 300);
+  };
+  $('s-raw').onblur = function () { clearTimeout(tmr); var c = cr(); c.raw = this.value; c.parsed = parse(this.value); saveR(); };
+
+  // ══ কার্ড ২: টু-ডু ══
+  var T = rd(K.t, { v: 1, items: [] }), tf = 'all', eid = '';
+  if (!Array.isArray(T.items)) T.items = [];
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function fmt(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en', { month: 'short', day: 'numeric' }); }
+  function saveT() { wr(K.t, T); }
+  function rT() {
+    var td = today(), n = T.items.filter(function (x) { return !x.done; }).length;
+    var a = T.items.filter(function (x) { return tf === 'all' || (tf === 'done') === x.done; }).sort(function (a, b) { var p = a.due || '~', q = b.due || '~'; return (a.done - b.done) || (p < q ? -1 : p > q ? 1 : 0); });
+    $('t-list').innerHTML = a.length ? a.map(function (x) {
+      if (x.id === eid) return '<div class="td"><input type="text" id="t-ed" maxlength="200" value="' + e(x.text) + '"><button class="ib ok" data-a="sv" data-id="' + x.id + '" aria-label="Save">' + ic('check') + '</button><button class="ib" data-a="cx" aria-label="Cancel">' + ic('x') + '</button></div>';
+      return '<div class="td' + (x.done ? ' dn' : '') + '"><button class="ck" data-a="tg" data-id="' + x.id + '" aria-label="Toggle">' + ic('check') + '</button><div class="tx">' + e(x.text) +
+        (x.due ? '<div class="due' + (!x.done && x.due < td ? ' od' : '') + '">' + ic('cal') + fmt(x.due) + '</div>' : '') + '</div><button class="ib" data-a="ed" data-id="' + x.id + '" aria-label="Edit">' + ic('edit') + '</button><button class="ib dg" data-a="dl" data-id="' + x.id + '" aria-label="Delete">' + ic('trash') + '</button></div>';
+    }).join('') : '<div class="em">' + (T.items.length ? 'No tasks in this view.' : 'No tasks yet. Add your first one above.') + '</div>';
+    $('t-cnt').textContent = n + ' remaining'; $('t-clr').hidden = n === T.items.length;
+    [].forEach.call($('t-f').children, function (b) { b.className = b.getAttribute('data-f') === tf ? 'on' : ''; });
+    if (eid && $('t-ed')) { var i = $('t-ed'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); i.onkeydown = function (ev) { if (ev.key === 'Enter') doSv(eid, i.value); if (ev.key === 'Escape') { eid = ''; rT(); } }; }
+  }
+  function doSv(id, v) { v = v.trim(); if (!v) return; T.items.forEach(function (x) { if (x.id === id) x.text = v; }); eid = ''; saveT(); rT(); }
+  function addT() { var v = $('t-in').value.trim(); if (!v) return; T.items.push({ id: uid(), text: v, done: false, due: $('t-due').value || '', created: Date.now() }); $('t-in').value = ''; $('t-due').value = ''; saveT(); rT(); $('t-in').focus(); }
+  $('t-add').onclick = addT; $('t-in').onkeydown = function (ev) { if (ev.key === 'Enter') addT(); };
+  $('t-f').onclick = function (ev) { var f = ev.target.getAttribute('data-f'); if (f) { tf = f; rT(); } };
+  $('t-clr').onclick = function () { T.items = T.items.filter(function (x) { return !x.done; }); saveT(); rT(); };
+  $('t-list').onclick = function (ev) {
+    var b = ev.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a'), id = b.getAttribute('data-id');
+    if (a === 'tg') T.items.forEach(function (x) { if (x.id === id) x.done = !x.done; });
+    else if (a === 'dl') T.items = T.items.filter(function (x) { return x.id !== id; });
+    else if (a === 'ed') { eid = id; return rT(); }
+    else if (a === 'sv') return doSv(id, $('t-ed').value);
+    else if (a === 'cx') { eid = ''; return rT(); }
+    saveT(); rT();
+  };
+
+  // ══ কার্ড ৩: নোটস ══
+  var N = rd(K.n, { v: 1, items: [] }), nid = '';
+  if (!Array.isArray(N.items)) N.items = [];
+  function saveN() { wr(K.n, N); }
+  function rN() {
+    $('n-list').innerHTML = N.items.length ? N.items.slice().sort(function (a, b) { return b.updated - a.updated; }).map(function (x) {
+      return '<div class="nt"><div class="nt-h"><b>' + e(x.title || 'Untitled') + '</b><button class="ib" data-a="cp" data-id="' + x.id + '" aria-label="Copy">' + ic('copy') + '</button><button class="ib" data-a="ed" data-id="' + x.id + '" aria-label="Edit">' + ic('edit') + '</button><button class="ib dg" data-a="dl" data-id="' + x.id + '" aria-label="Delete">' + ic('trash') + '</button></div><p>' + e(x.text) + '</p></div>'; }).join('') : '<div class="em">No notes yet. Save Wi-Fi details, room numbers or snippets here.</div>';
+    $('n-lbl').textContent = nid ? 'Update note' : 'Save note'; $('n-can').hidden = !nid;
+  }
+  function nReset() { nid = ''; $('n-ti').value = ''; $('n-tx').value = ''; rN(); }
+  $('n-save').onclick = function () {
+    var ti = $('n-ti').value.trim(), tx = $('n-tx').value.trim(); if (!tx && !ti) return;
+    if (/pass\s*word|passwd|\bpwd\b|\bpin\b|\botp\b|পাসওয়ার্ড|পাসওর্য়াড|পিন|ওটিপি|পাস\s*কোড|passcode/i.test(ti + ' ' + tx)) {
+      return ask({ title: 'This looks like a password', msg: 'If this note contains a password, PIN or OTP, anyone with this phone can ask the assistant to read it out. Save anyway?', ok: 'Save anyway', danger: 1 }, doSaveN);
+    }
+    doSaveN();
+    function doSaveN() {
+    if (nid) N.items.forEach(function (x) { if (x.id === nid) { x.title = ti; x.text = tx; x.updated = Date.now(); } });
+    else N.items.push({ id: uid(), title: ti, text: tx, updated: Date.now() });
+    saveN(); nReset(); QVX.toast('Saved');
+    }
+  };
+  $('n-tx').onkeydown = function (ev) { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) $('n-save').click(); };
+  $('n-can').onclick = nReset;
+  function copy(t, b) {
+    function ok() { b.innerHTML = ic('check'); b.classList.add('ok'); setTimeout(function () { b.innerHTML = ic('copy'); b.classList.remove('ok'); }, 1200); }
+    function fb() { var a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (x) { QVX.toast('Copy failed'); } a.remove(); }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fb); else fb();
+  }
+  $('n-list').onclick = function (ev) {
+    var b = ev.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a'), id = b.getAttribute('data-id'), it = N.items.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    if (a === 'cp') copy(it.text, b);
+    else if (a === 'ed') { nid = id; $('n-ti').value = it.title; $('n-tx').value = it.text; rN(); $('n-tx').focus(); }
+    else if (a === 'dl') ask({ title: 'Delete note?', msg: it.title || 'This note will be removed.', ok: 'Delete', danger: 1 }, function () { N.items = N.items.filter(function (x) { return x.id !== id; }); if (nid === id) nReset(); saveN(); rN(); });
+  };
+
+  // অ্যাসিস্ট্যান্ট বা অন্য পেজ ডাটা বদলালে নতুন করে পড়ে রেন্ডার (নিজের লেখায় ট্রিগার হয় না)
+  function reload() {
+    if (sig() === last) return; last = sig();
+    R = rd(K.r, { v: 1, active: '', items: [] }); if (!Array.isArray(R.items)) R.items = []; if (!R.items.length) newR('My Routine');
+    T = rd(K.t, { v: 1, items: [] }); if (!Array.isArray(T.items)) T.items = [];
+    N = rd(K.n, { v: 1, items: [] }); if (!Array.isArray(N.items)) N.items = [];
+    eid = ''; rS(); rT(); rN();
+  }
+  ['qvx-hub', 'storage', 'focus', 'pageshow'].forEach(function (ev) { window.addEventListener(ev, reload); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) reload(); });
+
+  // প্রথম রেন্ডার
+  last = sig(); mode = dm(); rS(); rT(); rN();
+})();
+</script>
+<script src="assistant.js"></script>
+</body></html>

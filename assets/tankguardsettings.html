@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tank Guard Settings</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<script>
+  (function () {
+    var saved = localStorage.getItem('ascend_theme') || 'qvx';
+    document.documentElement.setAttribute('data-theme', saved);
+  })();
+</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+body { min-height: 100vh; padding: 0; }
+.container { width: 100%; max-width: 450px; margin: 0 auto; padding: calc(74px + env(safe-area-inset-top, 0px)) 12px calc(92px + env(safe-area-inset-bottom, 0px)) 12px; }
+
+/* হেডার — ড্যাশবোর্ডের মতোই */
+.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.status { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); padding: 4px 10px; border-radius: 20px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; border: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+.status.offline { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
+.header-gear { width: 34px; height: 34px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+.header-gear svg { width: 18px; height: 18px; }
+.header-gear:active { transform: scale(0.92); opacity: 0.8; }
+
+:root { --r-card: 20px; }
+.glass-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-card); padding: 18px; margin-bottom: 12px; }
+.section-title { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin: 25px 0 12px 5px; }
+.section-title:first-child { margin-top: 6px; }
+.hint { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; }
+
+/* ফর্ম */
+.field { display: block; margin-bottom: 14px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+.field input[type="text"], .field input[type="number"], .field input[type="password"] { display: block; margin-top: 6px; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 12px; font-size: 15px; outline: none; width: 100%; }
+.field input:focus { border-color: var(--accent); }
+.field input[type="number"]::-webkit-outer-spin-button, .field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.field input[type="range"] { display: block; width: 100%; margin-top: 10px; accent-color: var(--accent); }
+.field b { color: var(--text); font-size: 13px; }
+.primary-btn { width: 100%; padding: 15px; background: var(--accent); border: none; border-radius: 18px; color: white; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 4px; }
+.primary-btn.ghost { background: var(--input-bg); border: 1px solid var(--border); color: var(--text); margin-top: 10px; }
+.primary-btn:active { transform: scale(0.97); opacity: 0.85; }
+
+/* কুইক-সেটিংস রো ও সুইচ */
+.qs-row { display: flex; align-items: center; gap: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 13px 14px; margin-bottom: 10px; cursor: pointer; }
+.qs-row:active { transform: scale(0.98); }
+.qs-row .ic { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+.qs-row .ic svg { width: 17px; height: 17px; }
+.qs-lbl { flex: 1; min-width: 0; }
+.qs-lbl .name { font-size: 14px; font-weight: 700; }
+.qs-lbl .state { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
+.qs-row .switch { flex-shrink: 0; pointer-events: none; }
+.switch { position: relative; width: 46px; height: 26px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--input-bg); border: 1px solid var(--border); border-radius: 30px; }
+.slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px; background: white; border-radius: 50%; }
+input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+input:checked + .slider:before { transform: translateX(20px); }
+
+.cloud-line { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.cloud-line .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+.cloud-line.ok .dot { background: var(--success); }
+.cloud-line.bad .dot { background: var(--warn); }
+
+/* ডিভাইস / ফার্মওয়্যার (Node Pro/Q-র মতো) */
+.fw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fw-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fw-ic { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+.fw-ic svg { width: 17px; height: 17px; }
+.fw-name { font-size: 14px; font-weight: 700; }
+.fw-sub { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
+.ver-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: var(--input-bg); border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap; }
+.ver-badge.update { background: color-mix(in srgb, var(--warn) 15%, transparent); border-color: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--warn); }
+.ver-badge.uptodate { background: color-mix(in srgb, var(--success) 15%, transparent); border-color: color-mix(in srgb, var(--success) 30%, transparent); color: var(--success); }
+.update-box { display: none; margin-top: 12px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--warn) 8%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 25%, transparent); }
+.update-box.show { display: block; }
+.update-box .u-title { font-size: 13px; font-weight: 700; color: var(--warn); margin-bottom: 4px; }
+.update-box .u-notes { font-size: 12px; color: var(--text-dim); line-height: 1.5; margin-bottom: 10px; }
+.update-box .primary-btn { margin-top: 0; }
+.primary-btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.header-back { width: 34px; height: 34px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; text-decoration: none; }
+.header-back svg { width: 18px; height: 18px; }
+.header-back:active { transform: scale(0.92); opacity: 0.8; }
+</style>
+<link rel="stylesheet" href="lite.css">
+</head>
+<body class="qvx-themed-body">
+
+<header class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <a class="header-back" id="back" href="tankguarddashboard.html" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
+      <div class="header-title">SETTINGS</div>
+    </div>
+    <div class="header-right">
+      <div class="status" id="conStatus">● SYNCING</div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="section-title">Tank</div>
+  <div class="glass-card">
+    <label class="field">Volume (litres)<input type="number" id="i_vol" inputmode="decimal"></label>
+    <label class="field">Water height 0–100% (cm)<input type="number" id="i_h" inputmode="decimal"></label>
+    <label class="field">Sensor offset to 100% surface (cm, min 20)<input type="number" id="i_off" inputmode="decimal"></label>
+    <button class="primary-btn" onclick="saveTank()">Save tank</button>
+  </div>
+
+  <div class="section-title">Auto levels</div>
+  <div class="glass-card">
+    <label class="field">Lower level: <b><span id="lv_l">--</span>%</b><input type="range" id="r_l" min="30" max="85" step="5"></label>
+    <label class="field">Upper level: <b><span id="lv_u">--</span>%</b><input type="range" id="r_u" min="35" max="90" step="5"></label>
+    <button class="primary-btn" onclick="saveLv()">Save levels</button>
+  </div>
+
+  <div class="section-title">Dry run protection</div>
+  <div class="glass-card">
+    <label class="field">Minimum rise (cm)<input type="number" step="0.1" id="i_dr" inputmode="decimal"></label>
+    <label class="field">Check window (seconds)<input type="number" id="i_dw" inputmode="numeric"></label>
+    <button class="primary-btn" onclick="saveDry()">Save</button>
+  </div>
+
+  <div class="section-title">Buzzer</div>
+  <div class="qs-row" onclick="cmd('SET_BEEP',{v:S&&S.beep?0:1})">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></div>
+    <div class="qs-lbl"><div class="name">Button / app beeps</div><div class="state" id="st_beep">On</div></div>
+    <label class="switch"><input type="checkbox" id="sw_beep" aria-label="Beeps" tabindex="-1"><span class="slider"></span></label>
+  </div>
+
+  <div class="section-title">Device</div>
+  <div class="glass-card">
+    <div class="fw-row">
+      <div class="fw-left">
+        <div class="fw-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M9 9h6v6H9z"></path><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"></path></svg></div>
+        <div><div class="fw-name">Firmware Version</div><div class="fw-sub" id="fwSub">Checking device…</div></div>
+      </div>
+      <div class="ver-badge" id="fwBadge">—</div>
+    </div>
+    <div class="update-box" id="fwUpdateBox">
+      <div class="u-title" id="fwUpdateTitle">Update Available</div>
+      <div class="u-notes" id="fwUpdateNotes"></div>
+      <button class="primary-btn" id="fwUpdateBtn" onclick="installDeviceUpdate(this)">Update Device</button>
+    </div>
+  </div>
+
+  <div class="section-title">Cloud sync</div>
+  <div class="glass-card">
+    <div class="cloud-line" id="cloudLine"><span class="dot"></span><span id="cloudTxt">Checking…</span></div>
+    <div class="hint" id="cloudSub">Daily summary is uploaded automatically at 12 AM. Server details are set automatically — nothing to enter.</div>
+  </div>
+  <div class="qs-row" onclick="cmd('SET_UPLOAD',{auto:S&&S.auto_upload?0:1})">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path></svg></div>
+    <div class="qs-lbl"><div class="name">Automatic upload</div><div class="state" id="st_up">Off</div></div>
+    <label class="switch"><input type="checkbox" id="sw_up" aria-label="Automatic upload" tabindex="-1"><span class="slider"></span></label>
+  </div>
+  <button class="primary-btn ghost" onclick="uploadNow()">Upload now</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ── সার্ভার (Supabase) — ইউজারকে কিছু বসাতে হয় না; কানেক্ট হলেই ডিভাইসে নিজে থেকে সেট হয়ে যায় ──
+const SB_URL = 'https://ydiqmuwusriwjhgmvrpi.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaXFtdXd1c3Jpd2poZ212cnBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNDA1MDgsImV4cCI6MjA5NjkxNjUwOH0.uRVR42S9ugEQk5W4ivIZODFDa9lXp3j5rKnwvMhehkk'; // anon (public) key
+const UP_URL = SB_URL + '/rest/v1/tank_guard_daily';
+
+// ── কানেকশন: IP ও Device Password মেইন অ্যাপ (Devices) ম্যানেজ করে; এই পেজ শুধু সেখান থেকে পড়ে ──
+function conn() { const q = k => localStorage.getItem(k) || ''; return { ip: q('ascend_host') || q('ascend_ip'), key: q('ascend_key') }; /* mDNS hostname আগে (স্থির পরিচয়), না থাকলে IP */ }
+let C = conn(), S = null, filled = false;
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2600); }
+async function api(p, q = {}) {
+  C = conn();
+  const u = new URLSearchParams(q).toString();
+  try {
+    // mDNS আগে → IP ফলব্যাক → দুটোই ফেইল করলে অটো-সিংক (QVX.net, app.js)
+    const r = await QVX.net.req(QVX.net.active(), '/' + p + (u ? '?' + u : ''), { timeout: 6000 });
+    return r.status == 401 ? { ok: false, error: 'Wrong password — update it from Devices' } : await r.json();
+  } catch (e) { return { ok: false, error: 'Device not reachable' }; }
+}
+async function cmd(p, q) { const r = await api(p, q); toast(r.ok ? 'Done' : (r.error || 'Failed')); poll(); return r; }
+function setCon(txt, off) { const e = $('conStatus'); e.textContent = '● ' + txt; e.classList.toggle('offline', !!off); }
+
+// সার্ভার সেটিং ডিভাইসে একবার নিজে থেকে পাঠানো (সার্ভার বদলালে বা ডিভাইস রিসেট হলে আবার যাবে)
+async function ensureServer() {
+  if (!S) return;
+  const sig = C.ip + '|' + UP_URL;
+  if (S.upload_configured && localStorage.getItem('tg_up_sig') === sig) return;
+  const r = await api('SET_UPLOAD', { url: UP_URL, upkey: SB_KEY, auto: 1 });
+  if (r.ok) { localStorage.setItem('tg_up_sig', sig); poll(); }
+}
+async function uploadNow() {
+  if (S && !S.upload_configured) await ensureServer();
+  const r = await api('UPLOAD_NOW');
+  toast(r.ok ? 'Uploaded' : (r.error || 'Upload failed — will retry automatically'));
+  poll();
+}
+
+const saveTank = () => cmd('SET_TANK', { vol: $('i_vol').value, height: $('i_h').value, offset: $('i_off').value });
+const saveLv   = () => cmd('SET_LEVELS', { lower: $('r_l').value, upper: $('r_u').value });
+const saveDry  = () => cmd('SET_DRY', { rise: $('i_dr').value, window: $('i_dw').value });
+
+function lv() { $('lv_l').textContent = $('r_l').value; $('lv_u').textContent = $('r_u').value; }
+$('r_l').oninput = $('r_u').oninput = lv;
+function fillSet() {
+  $('i_vol').value = S.tank_volume; $('i_h').value = S.tank_height; $('i_off').value = S.sensor_offset;
+  $('r_l').value = S.lower; $('r_u').value = S.upper; lv();
+  $('i_dr').value = S.dry_rise_cm; $('i_dw').value = S.dry_window_sec;
+}
+
+// ── ফার্মওয়্যার ভার্সন ও আপডেট (ফার্মওয়্যার snake_case পাঠায়, পপআপ camelCase চায় — তাই রূপান্তর) ──
+function tgUpd(s) {
+  return { updateAvailable: !!s.update_available, latestVersion: s.latest_version || '', updateNotes: s.update_notes || '',
+           updateType: s.update_type || 'patch', updateInProgress: !!s.update_in_progress, fw: s.fw || '' };
+}
+async function installDeviceUpdate(btn, close) {
+  if (!confirm('Once the device update starts, it will restart on its own and stay offline for a while. Do you want to proceed?')) return;
+  btn.disabled = true; btn.innerText = 'Updating…';
+  const r = await api('INSTALL_UPDATE');
+  if (r.ok) { btn.innerText = 'Rebooting…'; if (close) setTimeout(close, 1500); }
+  else {
+    btn.disabled = false; btn.innerText = 'Update Device';
+    toast(r.error === 'pump_running' ? 'Stop the pump first, then update' : (r.error || 'Update failed'));
+  }
+}
+function renderFw(s) {
+  const badge = $('fwBadge'), box = $('fwUpdateBox'), u = tgUpd(s);
+  badge.textContent = u.fw ? ('v' + u.fw) : '—';
+  $('fwSub').textContent = u.fw ? 'Version installed on device' : 'Version info not available';
+  if (u.updateAvailable) {
+    badge.classList.add('update'); badge.classList.remove('uptodate'); box.classList.add('show');
+    // পেজে ঢুকেই আপডেট পপআপ (একবারই দেখায়) — আগের installDeviceUpdate() ই চালাবে
+    QVX.deviceUpdatePopup(u, function (b, close) { installDeviceUpdate(b, close); });
+    $('fwUpdateTitle').textContent = 'Update Available — v' + u.latestVersion + ' (' + u.updateType + ')';
+    $('fwUpdateNotes').textContent = u.updateNotes || 'A new firmware version is available.';
+    const btn = $('fwUpdateBtn');
+    btn.disabled = u.updateInProgress;
+    btn.innerText = u.updateInProgress ? 'Updating…' : 'Update Device';
+  } else {
+    badge.classList.remove('update'); badge.classList.add('uptodate'); box.classList.remove('show');
+  }
+}
+
+function render() {
+  const s = S;
+  renderFw(s);
+  $('sw_beep').checked = !!s.beep;        $('st_beep').textContent = s.beep ? 'On' : 'Off';
+  $('sw_up').checked = !!s.auto_upload;   $('st_up').textContent = s.auto_upload ? 'On — every day at 12 AM' : 'Off';
+  const line = $('cloudLine');
+  line.className = 'cloud-line ' + (s.upload_configured ? (s.upload_pending ? 'bad' : 'ok') : 'bad');
+  $('cloudTxt').textContent = !s.upload_configured ? 'Server not set yet' : (s.upload_pending ? 'Summary waiting to upload' : 'Connected — nothing pending');
+  $('cloudSub').textContent = 'Daily summary is uploaded automatically at 12 AM. Server details are set automatically — nothing to enter.' + (s.time_synced ? '' : ' Clock not synced yet.');
+}
+
+async function poll() {
+  const r = await api('status');
+  if (r.ok) {
+    S = r; setCon('Online', false); render();
+    if (!filled) { filled = true; fillSet(); }
+    ensureServer();
+  } else { S = null; setCon(r.error && r.error.indexOf('Wrong password') == 0 ? 'Wrong password' : 'Offline', true); $('fwSub').textContent = 'Could not connect to the device'; }
+}
+poll(); setInterval(() => { if (!document.hidden) poll(); }, 3000);
+</script>
+<script>QVX.nav('');</script>
+<script src="lock.js"></script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css"><style>
+.ai-sw{position:relative;width:46px;height:26px;border-radius:13px;background:var(--input-bg);border:2px solid var(--text-dim);flex-shrink:0;transition:background .2s,border-color .2s}
+.ai-sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--text-dim);transition:transform .2s,background .2s}
+.ai-sw.on{background:var(--accent);border-color:var(--accent)}
+.ai-sw.on::after{background:var(--on-accent);transform:translateX(20px)}
+#aiFields.off{opacity:.5}
+select{width:100%;padding:13px 14px;background:var(--input-bg);border:1px solid var(--border);border-radius:var(--shape-sm);color:var(--text);font-size:15px;outline:none}
+select:focus{border-color:var(--accent)}
+input{border-radius:var(--shape-sm)}
+/* Assistant Settings cards */
+.ai-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--shape-md);padding:14px;margin-top:12px}
+.ai-card-h{display:flex;align-items:center;gap:12px}
+.ai-card-h .ic{width:38px;height:38px;font-size:16px;border-radius:11px}
+.ai-card-h b{font-size:14px;font-weight:700;display:block}
+.ai-card-h span{font-size:12px;color:var(--text-dim);display:block;margin-top:2px}
+.ai-card label{margin:14px 2px 6px}
+.ai-steps{list-style:none;counter-reset:aistep;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+.ai-steps li{counter-increment:aistep;display:flex;align-items:flex-start;gap:10px;font-size:12.5px;line-height:1.45;color:var(--text-dim)}
+.ai-steps li::before{content:counter(aistep);width:20px;height:20px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.ai-steps b{color:var(--text);font-weight:600}
+.ai-warn{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:10px 12px;border-radius:var(--shape-sm);background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn);font-size:12px;font-weight:600;line-height:1.45}
+.ai-warn i{margin-top:2px}
+.ai-note{font-size:12px;line-height:1.45;color:var(--text-dim);margin-top:10px}
+.btn-p{margin-top:16px}
+.ai-req{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+.ai-req li{display:flex;align-items:flex-start;gap:10px;font-size:12.5px;line-height:1.45;color:var(--text-dim)}
+.ai-req li i{width:16px;text-align:center;margin-top:2px;color:var(--accent);flex-shrink:0}
+.ai-req li b{color:var(--text);font-weight:600}
+.ai-req li.bad,.ai-req li.bad b,.ai-req li.bad i{color:var(--danger)}
+.ai-bad{display:none;align-items:flex-start;gap:10px;margin-top:12px;padding:10px 12px;border-radius:var(--shape-sm);background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger);font-size:12px;font-weight:600;line-height:1.45}
+.ai-bad i{margin-top:2px}
+.ai-bad.show{display:flex}
+</style><script src="app.js"></script><title>Assistant Settings</title></head>
+<body class="qvx-themed-body">
+<main class="wrap">
+  <div class="hero"><small>Settings</small><h1>Assistant</h1></div>
+  <div class="list">
+    <div class="row" onclick="aiToggle()"><div class="ic"><i class="fa-solid fa-power-off"></i></div><div class="grow"><b>Assistant</b><span class="s">Turn off to hide the Assistant button</span></div><div class="ai-sw" id="aiSw"></div></div>
+  </div>
+  <div class="sec" style="margin:18px 2px 8px">Open the Assistant from</div>
+  <div class="list" id="axList">
+    <div class="row" onclick="axToggle('tile')"><div class="ic"><i class="fa-solid fa-table-cells-large"></i></div><div class="grow"><b>Quick Settings tile</b><span class="s">“Qorvex Assistant” tile in the pull-down panel</span></div><div class="ai-sw" id="axSw-tile"></div></div>
+    <div class="row" onclick="axToggle('hey')"><div class="ic"><i class="fa-solid fa-microphone"></i></div><div class="grow"><b>Hey Bro</b><span class="s">Say “Hey Bro” to open the Assistant hands-free</span></div><div class="ai-sw" id="axSw-hey"></div></div>
+  </div>
+  <div class="ai-note" id="axNote">It works from the background, without opening the app. Tapping the tile opens the live voice chat as a popup over whatever is on screen.</div>
+  <div id="axTileHelp" class="ai-note" style="display:none"><b>Add the tile:</b> pull down the notification panel → tap the pencil / Edit → drag <b>Qorvex Assistant</b> into your active tiles.</div>
+  <div id="axHeyHelp" class="ai-note" style="display:none"><b>Hey Bro is listening:</b> a light, offline listener runs in the background and only wakes up when it hears sound. Turn Hey Bro off and nothing runs in the background at all. A small notification shows while it is active. Say <b>“Hey Bro”</b> to open the live voice chat.</div>
+  <div class="list" id="axBatRow" style="margin-top:10px;display:none"><div class="row" onclick="axBat()"><div class="ic"><i class="fa-solid fa-battery-half"></i></div><div class="grow"><b>Battery settings</b><span class="s">Let Qorvex keep running in the background</span></div><i class="fa-solid fa-chevron-right" style="opacity:.6"></i></div></div>
+  <div id="mdlBox" style="display:none">
+    <div class="list" style="margin-top:12px">
+      <div class="row"><div class="ic"><i class="fa-solid fa-download"></i></div><div class="grow"><b>Offline model</b><span class="s" id="mdlSt">Gemma 4 E2B · about 2.6 GB · runs on this phone</span></div><span class="pill" id="mdlPill">Not installed</span></div>
+    </div>
+    <div id="mdlBar" style="display:none;height:6px;border-radius:3px;background:var(--input-bg);margin:10px 2px 4px;overflow:hidden"><div id="mdlFill" style="height:100%;width:0;background:var(--accent);transition:width .3s"></div></div>
+    <button class="btn-p" id="mdlBtn" onclick="mdlAct()">Download model</button>
+    <button class="btn-d" id="mdlDel" onclick="mdlDelete()" style="display:none">Delete model</button>
+    <div class="ai-note">Download once on Wi-Fi. After that the Assistant works offline with no key and no limits.</div>
+    <div class="ai-card" id="mdlReq">
+      <div class="ai-card-h"><div class="ic"><i class="fa-solid fa-microchip"></i></div><div><b>Device requirements</b><span>Needed to run the offline model</span></div></div>
+      <ul class="ai-req">
+        <li id="reqRam"><i class="fa-solid fa-memory"></i><span>RAM: <b>6 GB minimum</b> (8 GB recommended)</span></li>
+        <li><i class="fa-brands fa-android"></i><span>Android <b>12</b> or newer</span></li>
+        <li><i class="fa-solid fa-hard-drive"></i><span>Free storage: about <b>4 GB</b></span></li>
+        <li><i class="fa-solid fa-microchip"></i><span>64-bit processor (arm64) — newer Snapdragon, Dimensity or Tensor chips are faster</span></li>
+      </ul>
+      <div class="ai-bad" id="reqBad"><i class="fa-solid fa-triangle-exclamation"></i><span>This phone does not meet the requirements. The model may be very slow or the app may crash. Use an API key instead.</span></div>
+    </div>
+  </div>
+  <div id="aiFields">
+    <div class="ai-card">
+      <div class="ai-card-h"><div class="ic"><i class="fa-solid fa-key"></i></div><div><b id="aiKeyLbl">Assistant API Key</b><span id="aiKeyOpt">Connects the Assistant to the online service</span></div></div>
+      <label for="aiKey">Paste your key</label>
+      <input id="aiKey" type="password" placeholder="Paste your Assistant key here" autocomplete="off">
+      <label for="aiModel" style="display:none">Model</label>
+      <input id="aiModel" type="text" placeholder="openai/gpt-oss-120b" autocomplete="off" style="display:none">
+      <ol class="ai-steps">
+        <li><span>Open <b>qorvexbd.com</b></span></li>
+        <li><span>Go to <b>Account options</b></span></li>
+        <li><span>Copy your <b>Assistant Key</b> and paste it above</span></li>
+      </ol>
+      <div class="ai-warn"><i class="fa-solid fa-triangle-exclamation"></i><span>Don't share this key with anyone or post it anywhere.</span></div>
+      <div class="ai-note">The key is stored only on this phone.</div>
+    </div>
+    <div class="ai-card">
+      <div class="ai-card-h"><div class="ic"><i class="fa-solid fa-language"></i></div><div><b>Assistant language</b><span>Voice commands, replies, on-screen text and speech</span></div></div>
+      <label for="aiLang" style="display:none">Assistant language</label>
+      <select id="aiLang" style="margin-top:12px" onchange="aiSave()"><option value="bn-BD">বাংলা</option><option value="en-US">English</option></select>
+      <div class="ai-note">Everything the Assistant shows and says follows this language. You can also switch by voice: say “speak English” or “বাংলায় কথা বলো”.</div>
+    </div>
+    <div class="ai-card">
+      <div class="ai-card-h"><div class="ic"><i class="fa-solid fa-microphone"></i></div><div><b>Assistant voice</b><span>Choose a female or male voice</span></div></div>
+      <label for="aiVoice" style="display:none">Assistant voice</label>
+      <select id="aiVoice" style="margin-top:12px" onchange="aiSave()"><option value="female">Female</option><option value="male">Male</option></select>
+      <button class="btn-p" type="button" onclick="aiPreview()" style="margin-top:12px">Preview voice</button>
+      <div class="ai-note">The available voices depend on the speech engine installed on this phone.</div>
+    </div>
+    <button class="btn-p" onclick="aiSave()">Save</button>
+    <button class="btn-d" onclick="aiClear()">Clear chat</button>
+  </div>
+</main>
+<script>
+QVX.header('<a class="icon-btn" href="app-settings.html" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></a>'); QVX.nav('settings');
+/* Assistant Access — তিনটা অপশন (Notification bar / Floating AI button / Quick tile), যেকোনোটা আলাদা বা সব একসাথে।
+   নেটিভ ব্রিজ window.QvxAssist থাকলে সেটাই সত্য (source of truth); না থাকলে শুধু localStorage-এ সেভ হয় (ব্রাউজার প্রিভিউ)। */
+var AX = { notif: 'qvx_ai_notif', fab: 'qvx_ai_fab', tile: 'qvx_ai_tile', hey: 'qvx_ai_hey' };
+function axOn(k) {
+  try { if (window.QvxAssist && QvxAssist.isEnabled) return !!QvxAssist.isEnabled(k); } catch (e) {}
+  return localStorage.getItem(AX[k]) === '1';
+}
+function axSet(k, on) {
+  localStorage.setItem(AX[k], on ? '1' : '0');
+  try { if (window.QvxAssist) QvxAssist.setEnabled(k, on); } catch (e) {}
+}
+function axDraw() {
+  var any = false;
+  ['tile', 'hey'].forEach(function (k) {
+    var on = axOn(k); any = any || on;
+    var el = document.getElementById('axSw-' + k); if (el) el.className = 'ai-sw' + (on ? ' on' : '');
+  });
+  var t = document.getElementById('axTileHelp'); if (t) t.style.display = axOn('tile') ? '' : 'none';
+  var h = document.getElementById('axHeyHelp'); if (h) h.style.display = axOn('hey') ? '' : 'none';
+  var b = document.getElementById('axBatRow'); if (b) b.style.display = (any && window.QvxAssist) ? '' : 'none';
+}
+function axToggle(k) {
+  if (!aiOn()) { QVX.toast('Turn the Assistant on first'); return; }
+  var on = !axOn(k), A = window.QvxAssist;
+  if (on && A) {
+    try {
+      if (A.hasMicPermission && !A.hasMicPermission()) { A.requestMicPermission(); QVX.toast('Allow the microphone, then tap again'); return; }
+      if ((k === 'fab' || k === 'hey' || k === 'tile' || k === 'notif') && A.hasOverlayPermission && !A.hasOverlayPermission()) { A.requestOverlayPermission(); QVX.toast('Allow “Display over other apps”, then tap again'); return; }
+      if ((k === 'notif' || k === 'hey') && A.hasNotifPermission && !A.hasNotifPermission()) { A.requestNotifPermission(); QVX.toast('Allow notifications, then tap again'); return; }
+    } catch (e) {}
+  }
+  axSet(k, on);
+  if (on && k === 'tile') QVX.toast('Now add the tile from the notification panel');
+  if (on && k === 'hey') QVX.toast('Hey Bro is on — say “Hey Bro” to open the Assistant');
+  setTimeout(axDraw, 300);
+}
+function axBat() { try { window.QvxAssist.openBatterySettings(); } catch (e) {} }
+/* অ্যাপে ফিরলে (পারমিশন দিয়ে এলে) স্ট্যাটাস আবার আঁকো */
+document.addEventListener('visibilitychange', function () { if (!document.hidden) axDraw(); });
+/* Assistant Settings — assistant.js একই localStorage key পড়ে (qvx_ai_on = '1' হলেই অ্যাসিস্ট্যান্ট চালু; ডিফল্ট বন্ধ) */
+function aiOn() { try { return localStorage.getItem('qvx_ai_on') === '1'; } catch (e) { return false; } }
+function aiDraw() {
+  var on = aiOn();
+  document.getElementById('aiSw').className = 'ai-sw' + (on ? ' on' : '');
+  document.getElementById('aiFields').className = on ? '' : 'off';
+  axDraw();
+}
+function aiToggle() {
+  var on = !aiOn();
+  localStorage.setItem('qvx_ai_on', on ? '1' : '0');
+  if (!on) {
+    ['notif', 'fab', 'tile', 'hey'].forEach(function (k) { if (axOn(k)) axSet(k, false); });
+  }
+  aiDraw(); QVX.toast(on ? 'Assistant on' : 'Assistant off');
+}
+function aiLoad() {
+  var m = localStorage.getItem('qvx_ai_model') || '';
+  if (/^(models\/)?gemini/i.test(m)) m = '';
+  var k0 = localStorage.getItem('qvx_groq_key') || '';
+  if (k0 && !/^qvx_[0-9a-f]{48}$/.test(k0)) { k0 = ''; localStorage.removeItem('qvx_groq_key'); } // পুরনো সরাসরি gsk_ কি মুছে ফেলা
+  document.getElementById('aiKey').value = k0;
+  document.getElementById('aiModel').value = m;
+  document.getElementById('aiLang').value = localStorage.getItem('qvx_ai_lang') === 'en-US' ? 'en-US' : 'bn-BD';
+  document.getElementById('aiVoice').value = localStorage.getItem('qvx_ai_voice') === 'male' ? 'male' : 'female';
+}
+function aiSave() {
+  var key = document.getElementById('aiKey').value.trim(), lang = document.getElementById('aiLang').value;
+  if (key && !/^qvx_[0-9a-f]{48}$/.test(key)) { QVX.toast('Invalid Assistant key'); return; }
+  localStorage.setItem('qvx_groq_key', key);
+  localStorage.setItem('qvx_ai_model', document.getElementById('aiModel').value.trim());
+  var voice = document.getElementById('aiVoice').value, changed = localStorage.getItem('qvx_ai_lang') !== lang;
+  localStorage.setItem('qvx_ai_lang', lang);
+  localStorage.setItem('qvx_ai_voice', voice);
+  try { if (window.QvxAssist && QvxAssist.setLanguage) QvxAssist.setLanguage(lang); } catch (e) {}
+  try { if (window.QvxAssist && QvxAssist.setVoiceGender) QvxAssist.setVoiceGender(voice); } catch (e) {}
+  if (changed) { try { if (window.QvxLlm) window.QvxLlm.reset(); } catch (e) {} }
+  QVX.toast('Saved');
+}
+/* Preview: বাছাই করা ভাষা + ছেলে/মেয়ের গলায় একটা নমুনা বলে */
+function aiPreview() {
+  var lang = document.getElementById('aiLang').value, g = document.getElementById('aiVoice').value;
+  var text = lang === 'bn-BD' ? 'হ্যালো, আমি আপনার অ্যাসিস্ট্যান্ট।' : 'Hello, I am your assistant.';
+  try {
+    if (window.QvxAssist && QvxAssist.speak) {
+      if (QvxAssist.setVoiceGender) QvxAssist.setVoiceGender(g);
+      QvxAssist.speak(text, lang); return;
+    }
+  } catch (e) {}
+  var t = window.speechSynthesis; if (!t) { QVX.toast('Speech is not available here'); return; }
+  var FEM = /female|woman|zira|samantha|susan|hazel|jenny|aria|nabanita|tanishaa|heera|karen|moira|tessa|fiona|victoria|joanna|amy|emma|salli|kimberly/i;
+  var MAL = /(^|[^a-z])male|david|mark\b|james|george|guy\b|ryan|pradeep|bashkar|alex\b|daniel|fred\b|thomas|matthew|brian|joey|justin/i;
+  var want = g === 'male' ? MAL : FEM, bad = g === 'male' ? FEM : MAL, pre = lang.split('-')[0];
+  var v = (t.getVoices() || []).filter(function (x) { return String(x.lang || '').toLowerCase().replace('_', '-').split('-')[0] === pre && want.test(x.name) && !bad.test(x.name); })[0];
+  var u = new SpeechSynthesisUtterance(text); u.lang = lang;
+  if (v) { u.voice = v; u.lang = v.lang; } else { u.pitch = g === 'male' ? 0.4 : 1.15; if (g === 'male') u.rate = 0.95; }
+  t.cancel(); t.speak(u);
+}
+function aiClear() {
+  try { sessionStorage.removeItem('qvx_ai_log'); sessionStorage.removeItem('qvx_ai_hist2'); } catch (e) {}
+  try { if (window.QvxLlm) window.QvxLlm.reset(); } catch (e) {}
+  QVX.toast('Chat cleared');
+}
+/* Notification bar ও Floating button সরানো হয়েছে — আগে চালু থাকলে বন্ধ করে দাও */
+['notif', 'fab'].forEach(function (k) { try { if (axOn(k)) axSet(k, false); } catch (e) {} });
+aiLoad(); aiDraw();
+/* Offline model (native QvxLlm ব্রিজ থাকলে দেখায়) */
+function mdlSt() { try { return JSON.parse(window.QvxLlm.status()); } catch (e) { return null; } }
+function mdlMB(n) { return (n / 1048576).toFixed(0) + ' MB'; }
+function mdlDraw(s) {
+  if (!window.QvxLlm) return;
+  s = s || mdlSt(); if (!s) return;
+  document.getElementById('mdlBox').style.display = '';
+  var opt = document.getElementById('aiKeyOpt'); if (opt) opt.textContent = 'Connects the Assistant to the online service';
+  var pill = document.getElementById('mdlPill'), st = document.getElementById('mdlSt'), btn = document.getElementById('mdlBtn'),
+      del = document.getElementById('mdlDel'), bar = document.getElementById('mdlBar'), fill = document.getElementById('mdlFill');
+  var ready = s.state === 'ready', dl = s.state === 'downloading';
+  pill.className = 'pill' + (ready ? ' on' : ''); pill.textContent = ready ? 'Ready' : dl ? 'Downloading' : s.state === 'error' ? 'Error' : 'Not installed';
+  bar.style.display = dl ? '' : 'none';
+  if (dl) { var p = s.total > 0 ? Math.min(100, s.bytes / s.total * 100) : 0; fill.style.width = p + '%'; st.textContent = mdlMB(s.bytes) + (s.total > 0 ? ' / ' + mdlMB(s.total) + ' (' + p.toFixed(0) + '%)' : ''); }
+  else if (ready) st.textContent = 'Gemma 4 E2B · ' + mdlMB(s.size) + ' · on this phone';
+  else if (s.state === 'error') st.textContent = s.msg || 'Download failed — tap to resume';
+  else if (s.supported === false) st.textContent = 'Not enough memory — needs at least 6 GB RAM';
+  else st.textContent = 'Gemma 4 E2B · about 2.6 GB · runs on this phone';
+  var low = s.supported === false && !ready;
+  st.style.color = low && !dl ? 'var(--danger)' : '';
+  var rr = document.getElementById('reqRam'), rb = document.getElementById('reqBad');
+  if (rr) rr.className = low ? 'bad' : ''; if (rb) rb.className = 'ai-bad' + (low ? ' show' : '');
+  btn.style.display = ready ? 'none' : ''; btn.textContent = dl ? 'Cancel download' : (s.state === 'error' || s.bytes > 0 ? 'Resume download' : 'Download model');
+  del.style.display = ready || (!dl && s.bytes > 0) ? '' : 'none';
+}
+function mdlAct() {
+  var s = mdlSt(); if (!s) return;
+  if (s.state === 'downloading') { try { window.QvxLlm.cancelDownload(); } catch (e) {} return; }
+  var low = s.supported === false;
+  QVX.confirm({ title: 'Download offline model', msg: (low ? 'Your phone has less than the required 6 GB RAM — the model may be very slow or crash. ' : '') + 'About 2.6 GB. Use Wi-Fi. It is saved on this phone and downloaded only once.', ok: low ? 'Download anyway' : 'Download', danger: low }).then(function (yes) {
+    if (!yes) return; try { window.QvxLlm.startDownload(); } catch (e) { QVX.toast('Could not start'); } setTimeout(mdlDraw, 300);
+  });
+}
+function mdlDelete() {
+  QVX.confirm({ title: 'Delete model', msg: 'Remove the offline model from this phone? You can download it again later.', ok: 'Delete', danger: true }).then(function (yes) {
+    if (!yes) return; try { window.QvxLlm.deleteModel(); } catch (e) {} setTimeout(mdlDraw, 600);
+  });
+}
+(window.__qvxLlm = window.__qvxLlm || { subs: [], on: function (m) { this.subs.forEach(function (f) { try { f(m); } catch (e) {} }); } }).subs.push(function (m) {
+  if (!m || m.t !== 'dl') return;
+  mdlDraw(m);
+  if (m.state === 'ready') { localStorage.setItem('qvx_ai_on', '1'); aiDraw(); QVX.toast('Offline model ready — Assistant is on'); }
+});
+mdlDraw();
+axDraw();
+</script><script src="lock.js"></script></body></html>

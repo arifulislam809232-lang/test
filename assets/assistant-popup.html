@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css"><title>Qorvex Assistant</title>
+<!-- অ্যান্ড্রয়েডের AssistantPopupActivity (ওভারলে/ডায়ালগ স্টাইল) এই পেজ লোড করে।
+     Notification bar / Floating AI button / Quick tile — তিনটাই এখানে এসে পৌঁছায়। অ্যাপের বাকি পেজ খোলা লাগে না।
+     URL: assistant-popup.html            (ফোন আনলক)
+          assistant-popup.html?locked=1   (ফোন লক — শুধু Node লোড অন/অফ + পাম্প বন্ধ চলবে)
+     lock.js ইচ্ছা করেই লোড করা হয়নি, যাতে অ্যাপ না খুলেই পপআপ কাজ করে। -->
+<script>
+window.__qvxPopup = true;
+window.__qvxPopupLocked = /[?&]locked=1\b/.test(location.search);
+</script>
+<script src="app.js"></script>
+</head>
+<body class="qvx-themed-body" style="background:var(--bg-card)">
+<div id="off" style="display:none;position:fixed;inset:0;align-items:center;justify-content:center;padding:24px;text-align:center">
+  <div class="empty" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--shape-lg,20px);width:100%"><b>Assistant is off</b>Turn it on from Settings → Assistant Settings.</div>
+</div>
+<script src="assistant.js"></script>
+<script>
+(function () {
+  var A = window.QvxAssistant;
+  if (A && A.disabled) {
+    document.getElementById('off').style.display = 'flex';
+    setTimeout(function () { try { window.QvxAssist.closePopup(); } catch (e) {} }, 2200);
+    return;
+  }
+  /* পপআপ আগে থেকে খোলা থাকলে নেটিভ আবার wake করতে পারে: window.QvxAssistant.wake() */
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && A && A.wake && !A.isBusy()) A.wake(); });
+})();
+</script>
+</body></html>

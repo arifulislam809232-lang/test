@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css"><script src="app.js"></script><title>Tiles Manager</title></head>
+<body class="qvx-themed-body">
+<main class="wrap">
+  <div class="hero"><small>Quick Settings</small><h1>Tiles Manager</h1></div>
+  <div class="sec">Your tiles</div>
+  <div class="list" id="slots"></div>
+  <div id="ed"></div>
+  <div class="sec">How to add a tile</div>
+  <div class="empty" style="padding:8px 4px;text-align:left">1. Assign a device load to a tile above.<br>2. Pull down the notification panel, tap the pencil / Edit.<br>3. Drag <b style="display:inline;font-size:inherit">QORVEX 1–4</b> into your active tiles.<br>Tapping the tile works like a push button: it toggles the load straight away, even when the app is closed. The tile shows the icon you choose here. It works over the internet, on any network.</div>
+</main>
+<script>
+QVX.header('<a class="icon-btn" href="app-settings.html"><i class="fa-solid fa-chevron-left"></i></a>'); QVX.nav('settings');
+var N = 4, KEY = 'qvx_tiles', edit = null;
+// প্রতিটা ডিভাইস টাইপের লোড: n = নাম, r = রিলে নম্বর (MQTT set_relay কমান্ডে যায়)
+var LOADS = {
+  pro:  [1, 2].map(function (k) { return { n: 'Load ' + k, r: k }; }),
+  quad: [1, 2, 3, 4].map(function (k) { return { n: 'Load ' + k, r: k }; })
+};
+function tiles() { var a; try { a = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { a = []; } while (a.length < N) a.push(null); return a.slice(0, N); }
+function store(a) {
+  var j = JSON.stringify(a); localStorage.setItem(KEY, j);
+  try { if (window.QvxTiles) QvxTiles.saveTiles(j); } catch (e) {}
+}
+function dn(d) { return d.name || (QVX.T[d.type] ? QVX.T[d.type].n : 'Device'); }
+// টাইলের কপিতে ডিভাইসের ব্রোকার-লগইন (client-id/পাসওয়ার্ড) আর আইকন ঠিক রাখা — নেটিভ টাইল এখান থেকেই পড়ে
+function sync() {
+  var a = tiles();
+  a.forEach(function (t) {
+    if (!t) return; var d = QVX.find(t.devId); if (!d) return;
+    if (!t.ic) t.ic = guessIc(t.type, t.name);
+    t.cid = d.cid; t.pass = d.pass; t.broker = QVX.cloud.broker; t.dn = dn(d);
+  });
+  store(a);
+}
+// আইকন তালিকা: k = নেটিভ টাইলের আইকন কী (Tiles.kt iconRes এর সাথে মেলে), f = এখানে দেখানোর FontAwesome
+var ICONS = [
+  { k: 'power', f: 'fa-power-off', n: 'Power' }, { k: 'light', f: 'fa-lightbulb', n: 'Light' }, { k: 'fan', f: 'fa-fan', n: 'Fan' },
+  { k: 'pump', f: 'fa-droplet', n: 'Pump' }, { k: 'plug', f: 'fa-plug', n: 'Plug' }, { k: 'ac', f: 'fa-snowflake', n: 'AC' },
+  { k: 'tv', f: 'fa-tv', n: 'TV' }, { k: 'lock', f: 'fa-lock', n: 'Lock' }
+];
+function guessIc(type, name) {
+  var n = (name || '').toLowerCase();
+  if (/light|bulb|lamp|লাইট|বাতি/.test(n)) return 'light';
+  if (/fan|ফ্যান|পাখা/.test(n)) return 'fan';
+  if (/pump|motor|water|পাম্প|মোটর|পানি/.test(n)) return 'pump';
+  if (/\btv\b|টিভি/.test(n)) return 'tv';
+  if (/\bac\b|cooler|এসি/.test(n)) return 'ac';
+  return 'power';
+}
+function fa(k) { for (var i = 0; i < ICONS.length; i++) if (ICONS[i].k === k) return ICONS[i].f; return 'fa-power-off'; }
+function icon(t) { return fa(t.ic || guessIc(t.type, t.name)); }
+function curIc() { var d = QVX.find(edit.devId); return edit.ic || guessIc(d ? d.type : '', edit.name); }
+function drawIc() {
+  var b = document.getElementById('icbox'); if (!b) return; var c = curIc();
+  b.innerHTML = ICONS.map(function (x) { return '<div class="chip' + (x.k === c ? ' sel' : '') + '" title="' + x.n + '" style="min-width:44px;text-align:center" onclick="pickIc(\'' + x.k + '\')"><i class="fa-solid ' + x.f + '"></i></div>'; }).join('');
+}
+function pickIc(k) { edit.ic = k; edit.icm = 1; drawIc(); }
+function draw() {
+  document.getElementById('slots').innerHTML = tiles().map(function (t, i) {
+    return '<div class="row" onclick="openEd(' + i + ')"><div class="ic"><i class="fa-solid ' + (t ? icon(t) : 'fa-plus') + '"></i></div><div class="grow"><b>' +
+      QVX.esc(t ? t.name : 'Tile ' + (i + 1)) + '</b><span class="s">' + QVX.esc(t ? t.dn + ' · ' + t.ln : 'Tap to assign') + '</span></div><span class="pill' + (t ? ' on' : '') + '">' + (t ? 'Set' : 'Empty') + '</span></div>';
+  }).join('');
+}
+function openEd(i) {
+  var t = tiles()[i];
+  edit = t ? JSON.parse(JSON.stringify(t)) : { devId: null, load: -1, name: '', ic: '', icm: 0 };
+  if (t && !t.icm) edit.ic = '';
+  edit.i = i; edit.touched = !!t;
+  drawEd(); document.getElementById('ed').scrollIntoView({ behavior: 'smooth' });
+}
+function drawEd() {
+  var box = document.getElementById('ed');
+  if (!edit) { box.innerHTML = ''; return; }
+  var ds = QVX.list().filter(function (d) { return LOADS[d.type]; }), e = edit;
+  if (!ds.length) { box.innerHTML = '<div class="empty"><b>No compatible devices</b>No Node Pro or Node Quad is linked to your account yet.<button class="btn-d" onclick="edit=null;drawEd()">Close</button></div>'; return; }
+  var d = QVX.find(e.devId), ls = d ? LOADS[d.type] : [];
+  var h = '<div class="sec">Tile ' + (e.i + 1) + '</div><label>Device</label><div class="chips">' +
+    ds.map(function (x, k) { return '<div class="chip' + (x.id === e.devId ? ' sel' : '') + '" onclick="pickDev(' + k + ')">' + QVX.esc(dn(x)) + '</div>'; }).join('') + '</div>';
+  if (d) {
+    h += '<label>Load</label><div class="chips">' + ls.map(function (x, k) { return '<div class="chip' + (k === e.load ? ' sel' : '') + '" onclick="pickLoad(' + k + ')">' + QVX.esc(x.n) + '</div>'; }).join('') + '</div>' +
+      '<label>Tile name</label><input id="tn" maxlength="14" value="' + QVX.esc(e.name) + '" oninput="edit.name=this.value;edit.touched=true;if(!edit.icm)drawIc()">' +
+      '<label>Tile icon</label><div class="chips" id="icbox"></div>';
+  }
+  h += '<button class="btn-p" onclick="saveTile()">Save tile</button>' +
+    (d && e.load >= 0 ? '<button class="btn-d" style="background:var(--input-bg);color:var(--text)" onclick="testTile()">Test (toggles the load)</button>' : '') +
+    (tiles()[e.i] ? '<button class="btn-d" onclick="clearTile()">Remove this tile</button>' : '') +
+    '<button class="btn-d" style="background:none;color:var(--text-dim)" onclick="edit=null;drawEd()">Cancel</button>';
+  box.innerHTML = h; drawIc();
+}
+function pickDev(k) {
+  var ds = QVX.list().filter(function (d) { return LOADS[d.type]; }), d = ds[k];
+  edit.devId = d.id; edit.load = -1; pickLoad(0, true);
+}
+function pickLoad(k, noDraw) {
+  var d = QVX.find(edit.devId), l = LOADS[d.type][k];
+  edit.load = k;
+  if (!edit.touched) edit.name = l.n;
+  if (!noDraw) drawEd(); else drawEd();
+}
+function build() {
+  var e = edit, d = QVX.find(e.devId); if (!d || e.load < 0) return null;
+  var l = LOADS[d.type][e.load];
+  return { devId: d.id, type: d.type, dn: dn(d), ln: l.n, name: (e.name || l.n).trim().slice(0, 14), broker: QVX.cloud.broker, cid: d.cid, pass: d.pass, relay: l.r, ic: curIc(), icm: e.icm ? 1 : 0 };
+}
+function saveTile() {
+  var t = build(); if (!t) { QVX.toast('Choose a device and a load'); return; }
+  QVX.confirm({ title: 'Save tile', msg: 'Save "' + t.name + '" to Tile ' + (edit.i + 1) + '?', ok: 'Save' }).then(function (yes) {
+    if (!yes) return;
+    var a = tiles(); a[edit.i] = t; store(a); edit = null; draw(); drawEd(); QVX.toast('Tile saved');
+  });
+}
+function clearTile() {
+  QVX.confirm({ title: 'Remove tile', msg: 'This tile will be removed from Quick Settings.', ok: 'Remove', danger: true }).then(function (yes) {
+    if (!yes) return;
+    var a = tiles(); a[edit.i] = null; store(a); edit = null; draw(); drawEd(); QVX.toast('Tile removed');
+  });
+}
+async function testTile() {
+  var t = build(); if (!t) return;
+  try {
+    /* ড্যাশবোর্ডের মতোই ক্লাউড (MQTT) দিয়ে: বর্তমান অবস্থা পড়ে উল্টে দেয় */
+    var s = await QVX.cloud.state(t.devId), on = !!s['r' + t.relay];
+    await QVX.cloud.send(t.devId, { cmd: 'set_relay', relay: t.relay, state: !on });
+    QVX.toast('Command sent');
+  } catch (e) { QVX.toast((e && e.message) || 'Device offline'); }
+}
+QVX.ready(function () { sync(); draw(); });
+</script><script src="lock.js"></script></body></html>

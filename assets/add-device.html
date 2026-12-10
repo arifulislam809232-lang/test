@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css"><script src="app.js"></script><title>Add device</title></head>
+<body class="qvx-themed-body">
+<main class="wrap">
+  <div class="hero"><h1 id="ttl">Add device</h1></div>
+  <div class="sec">Device type</div>
+  <div class="chips" id="tp" style="flex-wrap:wrap"></div>
+  <div class="sec" id="st">Find on network</div>
+  <div class="list" style="padding:12px 14px">
+    <label style="margin-top:0">Router IP / Gateway</label>
+    <div style="display:flex;gap:8px"><input id="rt" type="text" inputmode="decimal" placeholder="192.168.1.1" value="192.168.1.1"><button class="btn-p" id="sb" style="width:auto;margin:0;padding:0 20px" onclick="scan()">Scan</button></div>
+    <div id="pg" style="display:none;margin-top:10px"><div style="height:6px;border-radius:10px;background:var(--input-bg,rgba(128,128,128,.2));overflow:hidden"><div id="pb" style="height:100%;width:0;background:var(--accent);transition:width .15s"></div></div><div class="s" id="ps" style="margin-top:6px">Scanning… 0%</div></div>
+    <div id="fd"></div>
+    <div style="margin-top:10px"><a href="javascript:void(0)" id="mn" class="s" style="text-decoration:underline" onclick="showDt(true)">Enter details manually</a></div>
+  </div>
+  <div id="dt" style="display:none">
+  <div class="sec">Device details</div>
+  <label>Name</label><input id="nm" type="text" placeholder="e.g. Bedroom switch">
+  <label>Room</label><div class="chips" id="rc" style="flex-wrap:wrap"></div><input id="rm" type="text" placeholder="Enter room name" style="display:none;margin-top:8px">
+  <label>Hostname (recommended)</label><input id="ho" type="text" placeholder="ascend-xxxxxxxxxxxx.local">
+  <label>IP address (fallback)</label><input id="ip" type="text" placeholder="192.168.0.50">
+  <label>Device Password</label><input id="ky" type="password" placeholder="Password set on the device">
+  <button class="btn-p" onclick="go()">Save device</button>
+  </div>
+  <div id="pw" style="display:none">
+  <div class="row" style="margin-top:14px;cursor:pointer" onclick="togglePw()">
+    <div class="ic"><i class="fa-solid fa-lock"></i></div>
+    <div class="grow"><b>Change device password</b></div>
+    <i class="fa-solid fa-chevron-down" id="pwc" style="color:var(--text-dim);transition:transform .2s"></i>
+  </div>
+  <div id="pwb" style="display:none">
+  <label>Current password</label><input id="pc" type="password" autocomplete="off">
+  <label>New password (4–20 chars)</label><input id="pn" type="password" autocomplete="off">
+  <button class="btn-p" onclick="chgPw()">Change password</button>
+  </div>
+  </div>
+  <button class="btn-d" id="del" style="display:none" onclick="rm()">Remove device</button>
+</main>
+<script>
+QVX.header('<a class="icon-btn" href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i></a>');
+QVX.nav('devices');
+var P = new URLSearchParams(location.search), ed = P.get('id') ? QVX.find(P.get('id')) : null, ty = (ed && ed.type) || P.get('type') || 'pro';
+function $(i) { return document.getElementById(i); }
+/* Ascend Node Quad ও Ascend Node Q একই ডিভাইস — শুধু 'quad' টাইপ থাকবে, নাম দেখাবে "Ascend Node Q"।
+   (সেভ করা ডিভাইসের type 'quad'-ই থাকে, তাই পুরনো ডিভাইস নষ্ট হয় না) */
+var LBL = { quad: 'Ascend Node Q' };
+function tn(k) { return LBL[k] || (QVX.T[k] ? QVX.T[k].n : ''); }
+function hidden(k) { return k !== 'quad' && /^ascend node q$/i.test((QVX.T[k] && QVX.T[k].n || '').trim()); }
+if (hidden(ty)) ty = 'quad';
+function togglePw() {
+  var b = $('pwb'), o = b.style.display === 'none';
+  b.style.display = o ? 'block' : 'none';
+  $('pwc').style.transform = o ? 'rotate(180deg)' : '';
+}
+function chips() {
+  $('tp').innerHTML = Object.keys(QVX.T).filter(function (k) { return !hidden(k); }).map(function (k) { return '<button class="chip' + (k === ty ? ' sel' : '') + '" onclick="setType(\'' + k + '\')">' + tn(k) + '</button>'; }).join('');
+}
+chips();
+var picked = false;
+function showDt(on) { $('dt').style.display = on ? 'block' : 'none'; $('mn').style.display = on ? 'none' : ''; }
+if (ed) { $('pw').style.display = 'block'; $('ttl').textContent = 'Edit device'; $('del').style.display = 'block'; $('nm').value = ed.name; $('ho').value = ed.host || ''; $('ip').value = ed.ip || ''; $('ky').value = ed.key || ''; }
+/* ── Room সিলেকশন: ম্যানুয়ালি টাইপ করতে হয় না — ইউজার রুম / সেভ করা রুম / প্রিসেট থেকে ট্যাপ করে বাছাই ── */
+var RM_USER = '__user__', RM_OTHER = '__other__', TANK_ROOM = 'Water Tank Pump', roomSel = '', roomOpts = [];
+var PRESET_ROOMS = ['Bedroom', 'Living room', 'Kitchen', 'Bathroom', 'Dining room', 'Balcony', 'Garage', 'Study'];
+function userRoomName() { var u = QVX.user.get(); return ((u.nickname || u.name || '') + '').trim() || 'My Room'; }
+function buildRooms() {
+  var seen = {}, out = [];
+  function add(r) { r = (r || '').trim(); var k = r.toLowerCase(); if (!k || seen[k]) return; seen[k] = 1; out.push(r); }
+  seen[userRoomName().toLowerCase()] = 1; seen[TANK_ROOM.toLowerCase()] = 1; /* Water Tank Pump শুধু Tank Guard-এর */ /* ইউজার রুমের নাম আলাদা চিপে থাকে, ডুপ্লিকেট হবে না */
+  QVX.list().forEach(function (d) { if (d.roomType !== 'user') add(d.room); });
+  PRESET_ROOMS.forEach(add);
+  return out;
+}
+function renderRooms() {
+  if (ty === 'tank') { /* Tank Guard: শুধু Water Tank Pump */
+    roomSel = TANK_ROOM;
+    $('rc').innerHTML = '<button class="chip sel">' + TANK_ROOM + '</button>'; $('rm').style.display = 'none'; return;
+  }
+  var h = '<button class="chip' + (roomSel === RM_USER ? ' sel' : '') + '" onclick="pickRoom(\'' + RM_USER + '\')"><i class="fa-solid fa-user"></i> ' + QVX.esc(userRoomName()) + '</button>';
+  h += roomOpts.map(function (r, i) { return '<button class="chip' + (roomSel === r ? ' sel' : '') + '" onclick="pickRoom(' + i + ')">' + QVX.esc(r) + '</button>'; }).join('');
+  h += '<button class="chip' + (roomSel === RM_OTHER ? ' sel' : '') + '" onclick="pickRoom(\'' + RM_OTHER + '\')">+ Other</button>';
+  $('rc').innerHTML = h;
+  $('rm').style.display = roomSel === RM_OTHER ? 'block' : 'none';
+}
+function pickRoom(v) {
+  if (ty === 'tank') return;
+  var val = typeof v === 'number' ? roomOpts[v] : v;
+  roomSel = (roomSel === val && val !== RM_OTHER) ? '' : val; /* সিলেক্ট করা চিপে আবার ট্যাপ করলে রুম বাদ */
+  renderRooms();
+  if (roomSel === RM_OTHER) $('rm').focus();
+}
+function initRooms() {
+  roomOpts = buildRooms();
+  if (ty === 'tank') roomSel = TANK_ROOM;
+  else if (ed) {
+    if (ed.roomType === 'user') roomSel = RM_USER;
+    else if (ed.room && ed.room !== TANK_ROOM) {
+      var m = roomOpts.filter(function (r) { return r.toLowerCase() === ed.room.trim().toLowerCase(); })[0];
+      roomSel = m || RM_OTHER; if (!m) $('rm').value = ed.room;
+    }
+  }
+  renderRooms();
+}
+initRooms();
+var PORT = 8080, found = [], scanTok = 0, pickedMac = '';
+(function () {
+  var h = location.hostname, r = localStorage.getItem('qvx_router');
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(h)) $('rt').value = h.split('.').slice(0, 3).join('.') + '.1';
+  else if (r) $('rt').value = r;
+})();
+/* Firmware "device" name prefix for each type (GET http://ip:8080/ -> {"device":"Ascend Node Pro <MAC>", "mac":..., "mdnsHost":...}).
+   Only a device whose name starts with the selected type's prefix is accepted. Tank Guard replies {"device":"QORVEX Tank Guard <MAC>", ...}. */
+var SIG = { pro: 'ascend node pro', quad: 'ascend node q', tank: 'qorvex tank guard' };
+var PROBE_MS = 3500; /* probe timeout (ms) for every device type: ESP32 devices can be slow to answer while busy */
+function sigOf(k) { return SIG[k] || null; }
+function typeName() { return tn(ty); }
+function resetScan() {
+  scanTok++; found = []; $('fd').innerHTML = ''; $('pg').style.display = 'none'; $('sb').disabled = false;
+  $('st').textContent = sigOf(ty) ? 'Find ' + typeName() + ' on network' : 'Find on network';
+}
+function setType(k) {
+  ty = k; chips(); resetScan();
+  if (roomSel === TANK_ROOM || roomSel === RM_OTHER && ty === 'tank') roomSel = '';
+  renderRooms();
+  if (!ed && picked) { $('ip').value = ''; $('ho').value = ''; picked = false; }
+  showDt(!!ed || !sigOf(ty)); /* edit mode or no scan support yet -> manual fields visible */
+}
+resetScan(); showDt(!!ed || !sigOf(ty));
+function probe(ip, sig) {
+  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, PROBE_MS);
+  return fetch('http://' + ip + ':' + PORT + '/', { signal: c.signal, headers: { Accept: 'application/json' } })
+    .then(function (r) { clearTimeout(t); return r.status === 200 ? r.json() : null; })
+    .then(function (d) {
+      if (!d || typeof d.device !== 'string') return null;
+      return d.device.trim().toLowerCase().indexOf(sig) === 0 ? { ip: ip, name: d.device, mac: d.mac || '', host: d.mdnsHost || '' } : null;
+    })
+    .catch(function () { clearTimeout(t); return null; });
+}
+function addFound(d) {
+  var i = found.push(d) - 1, have = QVX.list().some(function (x) { return x.ip === d.ip || (d.mac && QVX.net.normMac(x.mac) === QVX.net.normMac(d.mac)); });
+  var el = document.createElement('div');
+  el.className = 'row'; el.style.marginTop = '8px'; el.onclick = function () { pick(i); };
+  el.innerHTML = '<div class="ic"><i class="fa-solid fa-microchip"></i></div><div class="grow"><b>' + QVX.esc(d.name) + '</b><span class="s">' + QVX.esc(d.ip) + (d.mac ? ' · ' + QVX.esc(d.mac) : '') + (have ? ' · already added' : '') + '</span></div><i class="fa-solid fa-chevron-right" style="color:var(--text-dim)"></i>';
+  $('fd').appendChild(el);
+}
+function pick(i) {
+  var d = found[i];
+  picked = true; pickedMac = d.mac || ''; showDt(true);
+  $('ip').value = d.ip;
+  if (d.host) $('ho').value = d.host;
+  if (!$('nm').value.trim()) $('nm').value = typeName() || d.name;
+  QVX.toast('Selected ' + d.ip + ' — now enter the Device Password');
+  $('ky').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('ky').focus();
+}
+async function scan() {
+  var sig = sigOf(ty);
+  if (!sig) { QVX.toast('Network scan is not available for ' + (typeName() || 'this type') + ' yet — enter the details manually'); return; }
+  var p = $('rt').value.trim().split('.');
+  if (p.length !== 4) { QVX.toast('Enter a valid router IP, e.g. 192.168.1.1'); return; }
+  var net = p[0] + '.' + p[1] + '.' + p[2], sb = $('sb'), n = 0, tok = ++scanTok;
+  localStorage.setItem('qvx_router', $('rt').value.trim());
+  sb.disabled = true; found = []; $('fd').innerHTML = ''; $('pg').style.display = 'block'; $('pb').style.width = '0'; $('ps').textContent = 'Scanning for ' + typeName() + '… 0%';
+  for (var s = 1; s <= 250; s += 30) {
+    var e = Math.min(s + 29, 250), jobs = [];
+    for (var i = s; i <= e; i++) jobs.push(probe(net + '.' + i, sig));
+    var res = await Promise.all(jobs);
+    if (tok !== scanTok) return; /* device type changed or new scan started */
+    res.forEach(function (d) { if (d) { n++; addFound(d); } });
+    var pc = Math.round(e / 250 * 100);
+    $('pb').style.width = pc + '%'; $('ps').textContent = 'Scanning for ' + typeName() + '… ' + pc + '%';
+  }
+  sb.disabled = false;
+  $('ps').textContent = n ? 'Found ' + n + ' ' + typeName() + (n > 1 ? ' devices' : '') + ' — tap one to select' : 'No ' + typeName() + ' found. Check that it is powered on and on the same Wi-Fi, or enter the IP below.';
+}
+function roomVal() { return ty === 'tank' ? TANK_ROOM : roomSel === RM_USER ? userRoomName() : roomSel === RM_OTHER ? $('rm').value.trim() : roomSel; }
+function go() {
+  var D = QVX.list(), o = { id: ed ? ed.id : 'd' + Date.now(), type: ty, name: $('nm').value.trim() || tn(ty), room: roomVal(), roomType: ty !== 'tank' && roomSel === RM_USER ? 'user' : '', host: $('ho').value.trim(), ip: $('ip').value.trim(), key: $('ky').value };
+  if (!o.host && !o.ip) { QVX.toast('Enter a hostname or an IP address'); return; }
+  /* স্ক্যান/অ্যাড IP দিয়েই হয়, কিন্তু MAC + mDNS hostname-ও সেভ হয় — পরে কমান্ড/ডাটা/Quick Tiles hostname দিয়ে যাবে, IP বদলালে MAC দিয়ে অটো-সিংক হবে */
+  o.mac = pickedMac || (ed && ed.mac) || '';
+  if (!o.mac) { var mm = /-([0-9a-f]{12})(?:\.local)?$/i.exec(o.host); if (mm) o.mac = mm[1].toUpperCase(); }
+  if (!o.host && o.mac) o.host = QVX.net.hostFromMac(ty, o.mac);
+  if (ed) D = D.map(function (x) { return x.id === o.id ? Object.assign({}, x, o) : x; }); else D.push(o);
+  QVX.save(D); location.href = 'home.html';
+}
+/* Device password is managed only here. The device itself verifies the current password (SET_KEY), dashboards just read the saved one. */
+async function chgPw() {
+  var cur = $('pc').value, n = $('pn').value, b = $('pw').querySelector('button');
+  if (!cur) { QVX.toast('Enter current password'); return; }
+  if (n.length < 4 || n.length > 20) { QVX.toast('New password must be 4–20 characters'); return; }
+  if (!ed.ip && !ed.host) { QVX.toast('Save an IP address or hostname first'); return; }
+  b.disabled = true;
+  try {
+    /* hostname (mDNS) আগে, তারপর IP; দুটোই ফেইল করলে অটো-সিংক */
+    var r = await QVX.net.req(ed, '/SET_KEY?' + new URLSearchParams({ new: n, key: cur }), { noKey: true, timeout: 6000 });
+    var j = r.status === 401 ? { ok: false, error: 'Wrong password' } : await r.json();
+    if (!j.ok) { QVX.toast(j.error || 'Failed'); return; }
+    ed.key = n; $('ky').value = n;
+    QVX.net.patch(ed.id, { key: n }); /* রেজিস্ট্রি + active কী + Quick Tiles-এ নতুন পাসওয়ার্ড */
+    $('pc').value = ''; $('pn').value = '';
+    QVX.toast('Password changed');
+  } catch (e) { QVX.toast('Device not reachable'); }
+  finally { b.disabled = false; }
+}
+function rm() {
+  if (!confirm('Remove this device from the app?')) return;
+  QVX.save(QVX.list().filter(function (x) { return x.id !== ed.id; })); location.href = 'devices.html';
+}
+</script><script src="lock.js"></script></body></html>

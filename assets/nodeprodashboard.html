@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ascend Node Pro Dashboard</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<script>
+  // ── থিম ফ্ল্যাশ এড়াতে, CSS/body লোড হওয়ার আগেই <html>-এ data-theme বসিয়ে দেওয়া হচ্ছে ─
+  (function () {
+    var saved = localStorage.getItem('ascend_theme') || 'qvx';
+    document.documentElement.setAttribute('data-theme', saved);
+  })();
+</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+body { min-height: 100vh; padding: 0; }
+.container { width: 100%; max-width: 450px; margin: 0 auto; padding: calc(74px + env(safe-area-inset-top, 0px)) 12px calc(92px + env(safe-area-inset-bottom, 0px)) 12px; }
+.header-left { display: flex; align-items: center; gap: 10px; }
+/* লোগোর অরিজিনাল সাইজ 2880x768 (aspect ratio ~3.75:1) — height ফিক্সড রেখে aspect-ratio দিয়ে width অটো ধরে রাখা হচ্ছে, logo.png ফাইলটা এই HTML-এর পাশে রাখতে হবে */
+.header-logo { height: 30px; width: auto; aspect-ratio: 2880 / 768; object-fit: contain; display: block; }
+.header-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.status { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+.status.offline { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
+.glass-card { background: var(--bg-card);   border: 1px solid var(--border); border-radius: 24px; padding: 20px; margin-bottom: 12px; }
+
+/* ── টপ ৩-কার্ড রো: Time / Weather / System Status (রেফারেন্স ডিজাইনের মতো) ── */
+.top-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.mini-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 14px 10px;  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.mini-card .mc-icon { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mini-card .mc-icon svg { width: 17px; height: 17px; }
+.tc-card .mc-icon { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.wc-card .mc-icon { background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.sc-card .mc-icon { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.tc-time { font-size: 19px; font-weight: 700; letter-spacing: -0.5px; width: 100%; word-break: break-word; }
+.tc-date { font-size: 11px; color: var(--text-dim); font-weight: 600; line-height: 1.3; }
+.wc-temp { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.wc-place { font-size: 11px; color: var(--text-dim); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+.wc-place svg { width: 11px; height: 11px; flex-shrink: 0; opacity: 0.8; }
+.sc-label { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+.sc-value { font-size: 15px; font-weight: 700; color: var(--success); display: flex; align-items: center; gap: 6px; margin-top: -4px; }
+.sc-value.offline { color: var(--danger); }
+.sc-sub { font-size: 10.5px; color: var(--text-dim); font-weight: 600; }
+.dot-green { width: 7px; height: 7px; border-radius: 50%; background: var(--success);  flex-shrink: 0; }
+.dot-green.off { background: var(--danger);  }
+.date-main { font-size: 13px; color: var(--text-dim); text-align: center; margin: 12px 0 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.section-title { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin: 25px 0 12px 5px; }
+.section-title:first-of-type { margin-top: 6px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; margin: 25px 0 12px 5px; }
+.section-head .section-title { margin: 0; }
+.seg-btns { display: flex; gap: 8px; }
+.seg-btn { font-size: 11px; font-weight: 700; padding: 6px 13px; border-radius: 20px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text-dim); cursor: pointer; text-transform: uppercase; letter-spacing: 0.3px; }
+.seg-btn:active { transform: scale(0.95); }
+
+/* ── Load কার্ড (দুটো লোড: Light/Fan) — রেফারেন্স ডিজাইনের ছবি-কার্ড স্টাইল ── */
+.load-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.load-card { background: var(--bg-card);   border: 1px solid var(--border); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 9px;  }
+.load-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.load-icon { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.load-icon svg { width: 17px; height: 17px; }
+
+/* ছবির জায়গা — এখানে load1.png / load2.png বসিয়ে দিলেই কার্ডে দেখা যাবে (নিচের নোট দ্রষ্টব্য) */
+
+.load-name { font-size: 15px; font-weight: 700; }
+.load-mid { display: flex; align-items: center; justify-content: space-between; }
+
+/* স্ট্যাটাস এখন পিল/ব্যাজ আকারে (রেফারেন্স ডিজাইনের মতো) */
+.load-status { font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; color: var(--text-dim); background: var(--input-bg); border: 1px solid var(--border); padding: 5px 11px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.3px; }
+.load-status.on { color: var(--success); background: color-mix(in srgb, var(--success) 15%, transparent); border-color: color-mix(in srgb, var(--success) 25%, transparent); }
+.load-status .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+/* কার্ডের নিচের ফুটার রো — অটো/টাইমার তথ্য, আইকনসহ (রেফারেন্স কার্ডের Power/On-Since রো-র জায়গায়) */
+.load-foot { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; font-size: 10.5px; color: var(--text-dim); min-height: 15px; }
+.load-foot svg { width: 13px; height: 13px; flex-shrink: 0; opacity: 0.75; }
+.load-foot .auto-badge { color: var(--accent); font-weight: 700; }
+
+/* ── Kebab / feature menu (লোড কার্ডে) ───────────────────────────────────── */
+.kebab { width: 26px; height: 26px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text-dim); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.kebab svg { width: 13px; height: 13px;  }
+.kebab.open { color: var(--text); background: color-mix(in srgb, var(--accent) 15%, transparent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.kebab.open svg { transform: rotate(180deg); }
+
+/* ── Quick Settings রো ────────────────────────────────────────────────────── */
+.qs-row { display: flex; align-items: center; gap: 12px; background: var(--bg-card);   border: 1px solid var(--border); border-radius: 18px; padding: 13px 14px; margin-bottom: 10px; cursor: pointer; }
+.qs-row .ic { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.qs-row .ic svg { width: 17px; height: 17px; }
+.qs-lbl { flex: 1; min-width: 0; }
+.qs-lbl .name { font-size: 14px; font-weight: 700; }
+.qs-lbl .state { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
+.qs-row .switch { flex-shrink: 0; }
+
+.switch { position: relative; width: 46px; height: 26px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--input-bg); border: 1px solid var(--border);  border-radius: 30px; }
+.slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px; background: white;  border-radius: 50%;  }
+input:checked + .slider { background: var(--success); border-color: var(--success); }
+input:checked + .slider:before { transform: translateX(20px); }
+.btn-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.btn-t { background: var(--input-bg); border: 1px solid var(--border); color: var(--text); padding: 10px 2px; border-radius: 12px; font-size: 10px; font-weight: 600; cursor: pointer; }
+.btn-cancel { border-color: color-mix(in srgb, var(--danger) 22%, transparent); color: var(--danger); font-size: 9px; }
+.auto-box { margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
+.auto-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.auto-label { font-size: 14px; font-weight: 600; color: var(--text); }
+.time-selectors { display: flex; gap: 10px; margin-top: 10px; }
+.time-group { flex: 1; }
+.time-group span { font-size: 9px; color: var(--text-dim); text-transform: uppercase; display: block; margin-bottom: 4px; }
+input[type="time"], input[type="text"], input[type="number"] { background: var(--input-bg); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px; font-size: 14px; outline: none; width: 100%; text-align: center; }
+input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.primary-btn { width: 100%; padding: 16px; background: var(--accent); border: none; border-radius: 18px; color: white; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 10px; }
+.btn-t:active, .primary-btn:active { transform: scale(0.96); opacity: 0.8; }
+.alarm-banner { display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; align-items: center; justify-content: space-between; }
+.alarm-banner.show { display: flex; }
+.alarm-banner span { color: var(--danger); font-weight: 700; font-size: 13px; }
+.alarm-banner button { background: var(--danger); border: none; border-radius: 10px; color: #fff; font-weight: 700; padding: 8px 14px; font-size: 12px; cursor: pointer; }
+.icon-inline { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; }
+.switch-pair { display: flex; align-items: center; gap: 10px; }
+.mini-icon { color: var(--warn); display: flex; align-items: center; }
+.mini-icon svg { width: 16px; height: 16px; }
+.cool-divider { border-top: 1px solid var(--border); margin: 15px 0; padding-top: 15px; }
+.cool-phase { display: none; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 12px; padding: 8px 12px; margin: 10px 0; }
+.cool-phase.show { display: flex; }
+.cool-phase svg { width: 14px; height: 14px; flex-shrink: 0; }
+.cool-phase.run { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.cool-phase.cool { background: color-mix(in srgb, var(--accent2) 18%, transparent); color: var(--accent2); border: 1px solid color-mix(in srgb, var(--accent2) 25%, transparent); }
+
+/* ── Feature menu (লোড কার্ডের kebab খুললে যে ড্রপডাউন দেখায়) ───────────── */
+.feature-menu { max-height: 0; overflow: hidden; opacity: 0;  margin-top: 0; }
+.feature-menu.show { max-height: 200px; opacity: 1; margin-top: 4px; }
+.feature-item { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; background: var(--input-bg); border: 1px solid var(--border); font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
+.feature-item:last-child { margin-bottom: 0; }
+.feature-item svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--text-dim); }
+.feature-item:active { transform: scale(0.98); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+
+/* ── Modal popup: ফিচার আইটেমে ক্লিক করলে যে কন্ট্রোল প্যানেল খোলে ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);   z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal-box { width: 100%; max-width: 450px; background: var(--modal-solid, var(--bg-card, #1c1c1e)); opacity: 1;   border: 1px solid var(--border); border-radius: 24px 24px 0 0; padding: 20px; padding-bottom: 30px;   }
+.modal-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.modal-title-row h3 { font-size: 16px; font-weight: 700; }
+.modal-close { width: 30px; height: 30px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.modal-close svg { width: 16px; height: 16px; }
+
+/* ── Math Puzzle Challenge (অ্যালার্ম ডিসমিসের আগে বাধ্যতামূলক ম্যাথ প্রবলেম) ── */
+.math-hint { font-size: 12px; color: var(--text-dim); text-align: center; margin-bottom: 2px; }
+.math-problem { font-size: 40px; font-weight: 700; letter-spacing: -1px; text-align: center; margin: 8px 0 18px; }
+#mathAnswerInput { font-size: 20px; font-weight: 700; }
+.math-error { color: var(--danger); font-size: 12px; font-weight: 600; text-align: center; min-height: 16px; margin-top: 8px; }
+.btn-group-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mathDiffBtn.active { background: color-mix(in srgb, var(--accent) 15%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); }
+.hint { font-size: 11px; color: var(--text-dim); line-height: 1.5; }
+
+/* ═══ UI refresh: কম্প্যাক্ট ইনফো বার, ফ্ল্যাট আইকন, কার্ড ON/OFF স্টেট, ইউনিফাইড টগল ═══ */
+:root { --r-card: 20px; --r-ctl: 14px;  }
+.glass-card, .load-card, .qs-row, .info-bar { border-radius: var(--r-card); }
+.info-bar { display: flex; align-items: center; gap: 12px; background: var(--bg-card); border: 1px solid var(--border); padding: 12px 16px; margin-bottom: 16px;  }
+.ib-time { font-size: 24px; font-weight: 800; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ib-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.ib-date { font-size: 12px; color: var(--text-dim); font-weight: 600; }
+.ib-place { font-size: 11px; color: var(--text-dim); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+.ib-place svg { width: 11px; height: 11px; opacity: .8; }
+.ib-temp { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; padding-left: 12px; border-left: 1px solid var(--border); }
+.ib-temp svg { width: 22px; height: 22px; }
+
+.load-card {   gap: 12px; }
+.load-card:not(.on) .load-name { color: var(--text-dim); }
+.load-card.on { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
+.load-icon { width: 54px; height: 54px; border-radius: 18px; background: var(--input-bg); border: 1px solid var(--border); color: var(--text-dim);  }
+.load-icon svg { width: 28px; height: 28px; }
+.load-icon svg [stroke="white"] { stroke: currentColor; }
+.load-icon svg [fill="white"] { fill: currentColor; }
+.load-card.on .load-icon { background: var(--accent); border-color: transparent; color: #fff; }
+.load-name { font-size: 16px; }
+.load-mid { justify-content: space-between; }
+.load-sub { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+
+/* টগল: ON = ব্র্যান্ড কালার, OFF = গ্রে (সব জায়গায় একই) */
+input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+.status { padding: 4px 10px; font-size: 10.5px; }
+.header-left { min-width: 0; }
+.header-devname { font-size: 12px; font-weight: 600; color: var(--text-dim); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px; border-radius: 20px; background: var(--input-bg); border: 1px solid var(--border); }
+.header-gear { width: 34px; height: 34px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+.header-gear svg { width: 18px; height: 18px; }
+.header-gear:active { transform: scale(0.92); opacity: 0.8; }
+.header-back { width: 34px; height: 34px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; }
+.header-back svg { width: 18px; height: 18px; }
+
+/* ── No Load: স্লটে কোনো লোড নেই — কার্ড আনএভেইলেবল ও লো অপাসিটিতে ── */
+.load-card.no-load { opacity: .4 !important; filter: grayscale(1); pointer-events: none; user-select: none; }
+.load-card.no-load .kebab { visibility: hidden; }
+.load-card.no-load .load-sub { font-weight: 700; letter-spacing: .3px; }
+.coolRelBtn:disabled { opacity: .35; pointer-events: none; }
+
+/* ── v9.7: মাল্টিপল অ্যালার্ম (লিস্ট + এডিট) ── */
+.al-row { display: flex; align-items: center; gap: 12px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+.al-row.off .al-time { color: var(--text-dim); }
+.al-time { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; flex-shrink: 0; min-width: 64px; }
+.al-main { flex: 1; min-width: 0; }
+.al-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-sub { font-size: 11px; color: var(--text-dim); font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.field-lbl { display: block; font-size: 10px; font-weight: 700; letter-spacing: .5px; color: var(--text-dim); text-transform: uppercase; margin: 16px 0 8px; }
+.day-chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.day-chip { padding: 10px 0; border-radius: 12px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text-dim); font-size: 10.5px; font-weight: 700; text-align: center; cursor: pointer; }
+.day-chip.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+.day-quick { display: flex; gap: 6px; margin-top: 8px; }
+.day-quick .btn-t { flex: 1; font-size: 10.5px; padding: 8px 2px; }
+.pat-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--input-bg); margin-bottom: 6px; cursor: pointer; }
+.pat-row.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pat-radio { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; }
+.pat-row.sel .pat-radio { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
+.pat-name { flex: 1; font-size: 13px; font-weight: 600; }
+.pat-play { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 7px 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.pat-play.playing { background: var(--danger); border-color: var(--danger); color: #fff; }
+</style>
+<link rel="stylesheet" href="lite.css">
+</head>
+<body class="qvx-themed-body">
+<header class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button type="button" class="header-back" id="backBtn" aria-label="Back" onclick="qvxGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></button>
+      <div class="header-title">NODE PRO</div>
+      <div class="header-devname" id="devName" hidden></div>
+    </div>
+    <div class="header-right">
+      <div class="status" id="conStatus">● SYNCING</div>
+      <a class="header-gear" href="nodeprosettings.html" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="2"></circle><path d="M4 6h3M11 6h9"></path><circle cx="15" cy="12" r="2"></circle><path d="M4 12h9M17 12h3"></path><circle cx="8" cy="18" r="2"></circle><path d="M4 18h2M10 18h10"></path></svg></a>
+    </div>
+  </div>
+</header>
+<div class="container">
+
+  <div class="alarm-banner" id="alarmBanner">
+    <span><svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span id="alarmBannerText" style="font-size:inherit">Alarm Ringing</span></span>
+    <button onclick="dismissAlarm()">Dismiss</button>
+  </div>
+
+  <!-- ── টপ ৩-কার্ড রো: Time / Weather / System Status ── -->
+  <span class="sr-only" id="greetText">Good Morning</span>
+  <div class="info-bar">
+    <div class="ib-time" id="clock">00:00</div>
+    <div class="ib-meta">
+      <div class="ib-date" id="date">--</div>
+      <div class="ib-place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span id="placeText">Rangpur</span></div>
+    </div>
+    <div class="ib-temp"><svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="8" r="3.5" fill="#FFC94D"/><path d="M9 15C10.5 15 13 15 15 15C17.2 15 19 16.6 19 18.5C19 20.4 17.2 22 15 22H9C6.8 22 5 20.4 5 18.5C5 16.6 6.8 15 9 15Z" fill="#D8DEE9"/></svg><span id="tempText">--°C</span></div>
+  </div>
+
+  <div class="section-head">
+    <div class="section-title">Your Loads</div>
+    <div class="seg-btns">
+      <button class="seg-btn" onclick="setAllLoads(true, this)">All On</button>
+      <button class="seg-btn" onclick="setAllLoads(false, this)">All Off</button>
+    </div>
+  </div>
+
+  <div class="load-grid">
+    <div class="load-card">
+      <div class="load-top">
+        <div class="load-icon" id="icon-load1"></div>
+        <div class="kebab" id="moreBtn1" onclick="toggleMenu('menu1', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+      </div>
+
+
+      <div class="load-name" id="name-load1">Load 1</div>
+      <div class="load-mid">
+        <div class="load-sub" id="extra-load1">&nbsp;</div>
+        <label class="switch"><input type="checkbox" id="sw1" aria-label="Toggle load 1" onchange="setRelay(1, this)"><span class="slider"></span></label>
+      </div>
+      <div class="feature-menu" id="menu1">
+        <div class="feature-item" onclick="openModal('modalTimer1')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          Timer
+        </div>
+        <div class="feature-item" onclick="openModal('modalAuto1')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          Automation
+        </div>
+      </div>
+    </div>
+
+    <div class="load-card">
+      <div class="load-top">
+        <div class="load-icon" id="icon-load2"></div>
+        <div class="kebab" id="moreBtn2" onclick="toggleMenu('menu2', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+      </div>
+
+
+      <div class="load-name" id="name-load2">Load 2</div>
+      <div class="load-mid">
+        <div class="load-sub" id="extra-load2">&nbsp;</div>
+        <label class="switch"><input type="checkbox" id="sw2" aria-label="Toggle load 2" onchange="setRelay(2, this)"><span class="slider"></span></label>
+      </div>
+      <div class="feature-menu" id="menu2">
+        <div class="feature-item" onclick="openModal('modalTimer2')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          Timer
+        </div>
+        <div class="feature-item" onclick="openModal('modalAuto2')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          Automation
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Quick Settings</div>
+
+  <div class="qs-row" onclick="openModal('modalCool')">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="19.07" y2="4.93"></line></svg></div>
+    <div class="qs-lbl">
+      <div class="name">Cooldown Mode</div>
+      <div class="state" id="coolState">Disabled</div>
+    </div>
+    <label class="switch" onclick="event.stopPropagation()"><input type="checkbox" id="coolEn" onchange="saveCooldown(this)"><span class="slider"></span></label>
+  </div>
+
+  <div class="qs-row" onclick="openAlarmList()">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
+    <div class="qs-lbl">
+      <div class="name">Wake Up Alarms</div>
+      <div class="state" id="alarmState">Disabled</div>
+    </div>
+    <div class="mini-icon" style="color:var(--text-dim)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg></div>
+  </div>
+
+  <div class="qs-row" onclick="openModal('modalPower')">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg></div>
+    <div class="qs-lbl">
+      <div class="name">Power Restore Mode</div>
+      <div class="state" id="powerState">Disabled</div>
+    </div>
+    <label class="switch" onclick="event.stopPropagation()"><input type="checkbox" id="pwrRestore" onchange="savePowerRestore(this)"><span class="slider"></span></label>
+  </div>
+</div>
+
+<!-- ── Wake Up Alarms: লিস্ট (৫টা পর্যন্ত) ── -->
+<div class="modal-overlay" id="modalAlarmList" onclick="if(event.target===this) closeModal('modalAlarmList')">
+  <div class="modal-box" style="max-height:88vh;overflow-y:auto;">
+    <div class="modal-title-row">
+      <h3>Wake Up Alarms</h3>
+      <button class="modal-close" onclick="closeModal('modalAlarmList')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div id="alarmListBox"></div>
+    <div class="hint" id="alarmListHint" style="margin-top:6px;"></div>
+  </div>
+</div>
+
+<!-- ── একটা অ্যালার্ম এডিট (টাইটেল/ডিস্ক্রিপশন শুধু এই ফোনে থাকে; ডিভাইস শুধু Alarm1/Disc1 চেনে) ── -->
+<div class="modal-overlay" id="modalAlarm" onclick="if(event.target===this) closeAlarmEdit()">
+  <div class="modal-box" style="max-height:90vh;overflow-y:auto;">
+    <div class="modal-title-row">
+      <h3 id="alEditHeading">Edit Alarm</h3>
+      <button class="modal-close" onclick="closeAlarmEdit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <input type="text" id="alTitleInput" placeholder="Title (e.g. Fajr, Office)" maxlength="30" style="text-align:left;">
+    <input type="text" id="alDescInput" placeholder="Description (optional)" maxlength="60" style="text-align:left;margin-top:8px;">
+    <div class="hint" style="margin-top:6px;">Title and description are saved on this phone only — the device itself only knows them as <span id="alPlaceholderHint">Alarm1 / Disc1</span>.</div>
+
+    <input type="time" id="alTime" value="06:30" style="margin-top:15px;">
+
+    <div class="auto-row" style="margin-top:16px;margin-bottom:0;">
+      <span class="auto-label">Enabled</span>
+      <label class="switch"><input type="checkbox" id="alEn"><span class="slider"></span></label>
+    </div>
+
+    <div class="v97only">
+      <span class="field-lbl">Repeat</span>
+      <div class="day-chips" id="alDays"></div>
+      <div class="day-quick">
+        <button type="button" class="btn-t" onclick="setAlarmDays(127)">Every day</button>
+        <button type="button" class="btn-t" onclick="setAlarmDays(62)">Weekdays</button>
+        <button type="button" class="btn-t" onclick="setAlarmDays(65)">Weekend</button>
+      </div>
+
+      <span class="field-lbl">Beep Pattern</span>
+      <div id="alPatterns"></div>
+    </div>
+
+    <div class="auto-row" style="margin-top:16px;">
+      <span class="auto-label"><svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>Crazy Mode</span>
+      <label class="switch" title="Crazy Mode"><input type="checkbox" id="alCrazy"><span class="slider"></span></label>
+    </div>
+    <div style="margin-top:5px;">
+      <span class="auto-label" style="display:block;margin-bottom:8px;">Math Puzzle Difficulty</span>
+      <div class="btn-group btn-group-3">
+        <button class="btn-t mathDiffBtn" id="diff_easy" onclick="setMathDifficulty('easy', this)">Easy</button>
+        <button class="btn-t mathDiffBtn" id="diff_intermediate" onclick="setMathDifficulty('intermediate', this)">Intermediate</button>
+        <button class="btn-t mathDiffBtn" id="diff_hard" onclick="setMathDifficulty('hard', this)">Hard</button>
+      </div>
+    </div>
+    <button class="primary-btn" onclick="saveAlarm(this)">Save Alarm</button>
+  </div>
+</div>
+
+<!-- ── Alarm বাজলে Dismiss করার আগে Math Puzzle Challenge (ঘুম থেকে ভালোভাবে জাগানোর জন্য) ── -->
+<div class="modal-overlay" id="modalMathChallenge" onclick="if(event.target===this) closeModal('modalMathChallenge')">
+  <div class="modal-box">
+    <div class="modal-title-row">
+      <h3>⏰ Solve to Turn Off</h3>
+      <button class="modal-close" onclick="closeModal('modalMathChallenge')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="math-hint">Solve the problem below to dismiss the alarm</div>
+    <div class="math-problem" id="mathProblem">-- + -- = ?</div>
+    <input type="number" id="mathAnswerInput" placeholder="Your answer" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter') checkMathAnswer()">
+    <div class="math-error" id="mathError"></div>
+    <button class="primary-btn" style="background:var(--danger)" onclick="checkMathAnswer()">Submit / Turn Off</button>
+  </div>
+</div>
+
+<!-- ── Power Restore Mode পপআপ (v9.0: শিডিউল সিস্টেম — এখানে এখন এনাবল টগল ও
+     টাইম-উইন্ডো দুটোই থাকে; মূল কার্ডে শুধু কুইক-স্ট্যাটাস দেখানো হয়, টগল নেই) ── -->
+<div class="modal-overlay" id="modalPower" onclick="if(event.target===this) closeModal('modalPower')">
+  <div class="modal-box">
+    <div class="modal-title-row">
+      <h3>Power Restore Mode</h3>
+      <button class="modal-close" onclick="closeModal('modalPower')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="hint" style="margin-bottom:14px;">When enabled, Light/Fan will return to their last state after power comes back. Power will only be restored automatically inside the window below — set Start and End to the same time (e.g. 00:00–00:00) to allow restore at any time.</div>
+    <div class="time-selectors">
+      <div class="time-group"><span>Window Start</span><input type="time" id="pwrWinStart"></div>
+      <div class="time-group"><span>Window End</span><input type="time" id="pwrWinEnd"></div>
+    </div>
+    <button class="primary-btn" style="background:var(--success);margin-top:15px;" onclick="saveRestoreSchedule(this)">Save Schedule</button>
+  </div>
+</div>
+
+<!-- ── Load 1 → Timer পপআপ ── -->
+<div class="modal-overlay" id="modalTimer1" onclick="if(event.target===this) closeModal('modalTimer1')">
+  <div class="modal-box">
+    <div class="modal-title-row">
+      <h3>Load 1 : Light — Timer</h3>
+      <button class="modal-close" onclick="closeModal('modalTimer1')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="btn-group">
+      <button class="btn-t" onclick="setTimer(1,300)">5M</button><button class="btn-t" onclick="setTimer(1,1800)">30M</button><button class="btn-t" onclick="setTimer(1,3600)">1H</button><button class="btn-t btn-cancel" onclick="setTimer(1,0)">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Load 2 → Timer পপআপ ── -->
+<div class="modal-overlay" id="modalTimer2" onclick="if(event.target===this) closeModal('modalTimer2')">
+  <div class="modal-box">
+    <div class="modal-title-row">
+      <h3>Load 2 : Fan — Timer</h3>
+      <button class="modal-close" onclick="closeModal('modalTimer2')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="btn-group">
+      <button class="btn-t" onclick="setTimer(2,300)">5M</button><button class="btn-t" onclick="setTimer(2,1800)">30M</button><button class="btn-t" onclick="setTimer(2,3600)">1H</button><button class="btn-t btn-cancel" onclick="setTimer(2,0)">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Load 1 → Automation Engine পপআপ ── -->
+<div class="modal-overlay" id="modalAuto1" onclick="if(event.target===this) closeModal('modalAuto1')">
+  <div class="modal-box">
+    <div class="modal-title-row">
+      <h3>Load 1 : Light — Automation</h3>
+      <button class="modal-close" onclick="closeModal('modalAuto1')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="auto-box" style="margin-bottom:15px;padding-bottom:0;border-bottom:none;">
+      <div class="auto-row"><span class="auto-label">Light Automation</span><label class="switch"><input type="checkbox" id="l1Auto"><span class="slider"></span></label></div>
+      <div class="time-selectors">
+        <div class="time-group"><span>Auto On</span><input type="time" id="l1On"></div>
+        <div class="time-group"><span>Auto Off</span><input type="time" id="l1Off"></div>
+      </div>
+    </div>
+    <button class="primary-btn" style="background:var(--success)" onclick="saveAll(this)">Save Automation</button>
+  </div>
+</div>
+
+<!-- ── Load 2 → Automation Engine পপআপ ── -->
+<div class="modal-overlay" id="modalAuto2" onclick="if(event.target===this) closeModal('modalAuto2')">
+  <div class="modal-box">
+    <div class="modal-title-row">
+      <h3>Load 2 : Fan — Automation</h3>
+      <button class="modal-close" onclick="closeModal('modalAuto2')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="auto-box" style="margin-bottom:15px;padding-bottom:0;border-bottom:none;">
+      <div class="auto-row"><span class="auto-label">Fan Automation</span><label class="switch"><input type="checkbox" id="l2Auto"><span class="slider"></span></label></div>
+      <div class="time-selectors">
+        <div class="time-group"><span>Auto On</span><input type="time" id="l2On"></div>
+        <div class="time-group"><span>Auto Off</span><input type="time" id="l2Off"></div>
+      </div>
+    </div>
+    <button class="primary-btn" style="background:var(--success)" onclick="saveAll(this)">Save Automation</button>
+  </div>
+</div>
+
+<!-- ── Load 2 → Cooldown Mode পপআপ ── -->
+<div class="modal-overlay" id="modalCool" onclick="if(event.target===this) closeModal('modalCool')">
+  <div class="modal-box">
+    <div class="modal-title-row">
+      <h3>Fan — Cooldown Mode</h3>
+      <button class="modal-close" onclick="closeModal('modalCool')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="auto-row">
+      <span class="auto-label"><svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="19.07" y2="4.93"></line></svg>Cooldown Mode</span>
+      <label class="switch"><input type="checkbox" id="coolEnModal" onchange="document.getElementById('coolEn').checked = this.checked; saveCooldown(this)"><span class="slider"></span></label>
+    </div>
+    <div class="cool-phase" id="coolPhase">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+      <span id="coolPhaseText"></span>
+    </div>
+    <div class="time-selectors">
+      <div class="time-group"><span>Run (min)</span><input type="number" id="coolRun" min="1" max="1092" step="1" value="5"></div>
+      <div class="time-group"><span>Cooldown (min)</span><input type="number" id="coolOff" min="1" max="1092" step="1" value="1"></div>
+    </div>
+    <button class="primary-btn" style="background:var(--success)" onclick="saveCooldown(this)">Save Cooldown</button>
+  </div>
+</div>
+
+<script>
+// ── ডিভাইস কানেকশন (অ্যাকাউন্ট-সিংকড) ───────────────────────────────────────
+// সাইন ইন করা অ্যাকাউন্টের linked_devices থেকে ডিভাইসটা আসে; কমান্ড/স্টেট MQTT ব্রোকারের
+// মাধ্যমে যায় (app.js → QVX.cloud) — লোকাল নেটওয়ার্ক, IP বা hostname কিছুই লাগে না।
+let DEV = null;   // সিলেক্টেড ডিভাইস (QVX.ready-র পরে বসে)
+
+// কমান্ড পাঠানো: ডিভাইসের ack এলে সফল; না হলে কারণটা টোস্টে দেখায়
+function sendCmd(obj) {
+  if (!DEV) return Promise.reject(new Error('No device selected'));
+  return QVX.cloud.send(DEV.id, obj).catch(e => { QVX.toast((e && e.message) || 'Failed'); throw e; });
+}
+
+// কানেকশন পিল: SYNCING / Online / Offline / NO LOGIN
+function paintCon() {
+  const el = document.getElementById('conStatus');
+  if (!el || !DEV) return;
+  const i = QVX.cloud.info(DEV.id);
+  let txt = '● SYNCING', off = true;
+  if (i) {
+    if (i.nopass || i.authFail) txt = '● NO LOGIN';
+    else if (i.online === true) { txt = '● Online'; off = false; }
+    else if (i.online === false) txt = '● Offline';
+  }
+  el.innerText = txt;
+  el.classList.toggle('offline', off);
+}
+
+// ── লোড আইকন/নাম কাস্টমাইজেশন (settings.html থেকে সেভ হওয়া, ফোনের নিজস্ব প্রেফারেন্স) ──
+const LOAD_TYPES = {
+  light: { label:'Light', icon:'<svg viewBox="0 0 24 24" fill="none"><path d="M9 21H15" stroke="white" stroke-width="1.8" stroke-linecap="round"/><path d="M12 2C8.13 2 5 5.13 5 9C5 11.5 6.3 13.6 8.2 14.9C8.7 15.25 9 15.85 9 16.5V18H15V16.5C15 15.85 15.3 15.25 15.8 14.9C17.7 13.6 19 11.5 19 9C19 5.13 15.87 2 12 2Z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/></svg>' },
+  fan: { label:'Fan', icon:'<svg viewBox="0 0 24 24" fill="none"><path d="M12 12C12 12 12 5 9 3.5C6.5 2.2 4.5 4.5 5.5 6.5C6.5 8.5 12 12 12 12Z" fill="white"/><path d="M12 12C12 12 19 12 20.5 9C21.8 6.5 19.5 4.5 17.5 5.5C15.5 6.5 12 12 12 12Z" fill="white" opacity="0.85"/><path d="M12 12C12 12 12 19 15 20.5C17.5 21.8 19.5 19.5 18.5 17.5C17.5 15.5 12 12 12 12Z" fill="white" opacity="0.7"/><path d="M12 12C12 12 5 12 3.5 15C2.2 17.5 4.5 19.5 6.5 18.5C8.5 17.5 12 12 12 12Z" fill="white" opacity="0.55"/><circle cx="12" cy="12" r="1.8" fill="white"/></svg>' },
+  ac: { label:'AC', icon:'<svg viewBox="0 0 24 24" fill="none"><path d="M12 2V22M4.5 6L19.5 18M19.5 6L4.5 18" stroke="white" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="white"/></svg>' },
+  socket: { label:'Socket', icon:'<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="12" rx="3" stroke="white" stroke-width="1.8"/><path d="M9 7V4M15 7V4" stroke="white" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="13" r="1.3" fill="white"/><circle cx="15" cy="13" r="1.3" fill="white"/></svg>' },
+  pump: { label:'Pump', icon:'<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="white" stroke-width="1.8"/><path d="M12 8V12L15 14" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>' },
+  heater: { label:'Heater', icon:'<svg viewBox="0 0 24 24" fill="none"><path d="M6 3C6 5 8 5 8 7C8 9 6 9 6 11M12 3C12 5 14 5 14 7C14 9 12 9 12 11M18 3C18 5 20 5 20 7C20 9 18 9 18 11" stroke="white" stroke-width="1.6" stroke-linecap="round"/><rect x="4" y="12" width="16" height="9" rx="2" stroke="white" stroke-width="1.8"/></svg>' },
+  none: { label:'No Load', icon:'<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="white" stroke-width="1.8"/><path d="M6.5 6.5L17.5 17.5" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>' }
+};
+const DEFAULT_TYPES = { load1:'light', load2:'fan' };
+
+function loadTypeStore(){
+  try{ return JSON.parse(localStorage.getItem('qvx_load_types') || '{}'); }
+  catch(e){ return {}; }
+}
+function loadNameStore(){
+  try{ return JSON.parse(localStorage.getItem('qvx_load_names') || '{}'); }
+  catch(e){ return {}; }
+}
+function isNoLoad(i){ return (loadTypeStore()['load'+i] || DEFAULT_TYPES['load'+i]) === 'none'; }
+function applyNoLoad(i, none){
+  const sw = document.getElementById('sw'+i); if (!sw) return;
+  const card = sw.closest('.load-card');
+  card.classList.toggle('no-load', none);
+  sw.disabled = none;
+  const crb = document.getElementById('coolRel_'+i); if (crb) crb.disabled = none;
+  const extra = document.getElementById('extra-load'+i);
+  if (none) { card.classList.remove('on'); extra.textContent = 'Unavailable'; }
+  else if (extra.textContent === 'Unavailable') { extra.innerHTML = '&nbsp;'; }
+}
+function renderLoadMeta(loadId){
+  const store = loadTypeStore();
+  const typeKey = store[loadId] || DEFAULT_TYPES[loadId] || 'light';
+  const type = LOAD_TYPES[typeKey];
+  const slotNum = loadId.replace('load','');
+  const nameStore = loadNameStore();
+  document.getElementById('icon-'+loadId).innerHTML = type.icon;
+  const none = typeKey === 'none';
+  document.getElementById('name-'+loadId).textContent = none ? 'No Load' : (nameStore[loadId] || (type.label + ' ' + slotNum));
+  applyNoLoad(slotNum, none);
+  // ── কার্ডের ছবিও টাইপ অনুযায়ী বদলায় (settings.html থেকে টাইপ পাল্টালে এখানেও পাল্টে যাবে) ──
+  // typeKey.png খুঁজবে, অর্থাৎ light.png / fan.png / ac.png / socket.png / pump.png / heater.png
+}
+function renderAllLoadMeta(){ Object.keys(DEFAULT_TYPES).forEach(renderLoadMeta); }
+renderAllLoadMeta();
+
+// ── Weather: internet থেকে সিংক হয়, এলাকা settings.html-এ ম্যানুয়ালি সিলেক্ট করা (GPS নেই) ──
+const AREAS = QVX.AREAS;
+function getSavedAreaKey(){ return localStorage.getItem('qvx_area') || 'rangpur'; }
+function getArea(key){ return AREAS.find(a => a.key === key) || AREAS[0]; }
+async function updateWeather(){
+  const area = getArea(getSavedAreaKey());
+  document.getElementById('placeText').textContent = area.label;
+  try{
+    const wxRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${area.lat}&longitude=${area.lon}&current_weather=true`);
+    const wx = await wxRes.json();
+    if (wx.current_weather) document.getElementById('tempText').textContent = Math.round(wx.current_weather.temperature) + '°C';
+  }catch(e){ /* শেষ জানা ভ্যালু রেখে দেওয়া হচ্ছে */ }
+}
+updateWeather();
+setInterval(updateWeather, 10 * 60000);
+
+let localTime = new Date();
+let t1_remaining = 0, t2_remaining = 0;
+let cool_en = false, cool_phase = '', cool_remaining = 0;
+const dateFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+// ── ডিভাইসের নিজস্ব সিংকড সময় (ইন্টারনেট নয়) থেকে গ্রিটিং টেক্সট বসানো হয় ──
+function updateGreeting() {
+  const hour = localTime.getHours();
+  let text;
+  if (hour >= 5 && hour < 12) text = 'Good Morning';
+  else if (hour >= 12 && hour < 17) text = 'Good Afternoon';
+  else if (hour >= 17 && hour < 20) text = 'Good Evening';
+  else text = 'Good Night';
+  document.getElementById('greetText').innerText = text;
+}
+
+// ── প্রতিটা Load কার্ডের kebab → ফিচার লিস্ট শো/হাইড ─────────────────
+function toggleMenu(id, btn) {
+  const menu = document.getElementById(id);
+  const isOpen = menu.classList.contains('show');
+  // অন্য যেকোনো খোলা মেনু বন্ধ করে দেওয়া হচ্ছে, একসাথে একটাই খোলা থাকবে
+  document.querySelectorAll('.feature-menu.show').forEach(m => { if (m !== menu) m.classList.remove('show'); });
+  document.querySelectorAll('.kebab.open').forEach(b => { if (b !== btn) b.classList.remove('open'); });
+  menu.classList.toggle('show', !isOpen);
+  if (btn) btn.classList.toggle('open', !isOpen);
+}
+
+// ── লোড কার্ডের স্ট্যাটাস টেক্সট/ডট ও কাউন্টডাউন/অটো ব্যাজ রিফ্রেশ করে ──────
+function refreshLoadCardUI(i) {
+  if (isNoLoad(i)) { applyNoLoad(i, true); return; } // No Load স্লট: সবসময় Unavailable
+  const on = document.getElementById('sw' + i).checked;
+  document.getElementById('sw' + i).closest('.load-card').classList.toggle('on', on);
+  const extraEl = document.getElementById('extra-load' + i);
+  const auto = document.getElementById('l' + i + 'Auto').checked;
+  const cd = fmtCountdown(i === 1 ? t1_remaining : t2_remaining);
+  extraEl.innerHTML = (cd ? cd : '') + (auto ? '<span class="auto-badge">' + (cd ? ' · ' : '') + 'AUTO</span>' : (cd ? '' : '&nbsp;'));
+}
+
+// ── "All On" / "All Off" — টগল-অনলি API, তাই যেগুলোর স্টেট মেলে না শুধু সেগুলোই টগল হয় ──
+function setAllLoads(turnOn, btn) {
+  document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  [1, 2].filter(i => !isNoLoad(i)).forEach((i, idx) => {
+    const sw = document.getElementById('sw' + i);
+    if (!!sw.checked !== turnOn) {
+      setTimeout(() => { sw.checked = turnOn; setRelay(i, sw); }, idx * 80);
+    }
+  });
+}
+
+// ── ফিচার আইটেমে ক্লিক করলে সেই মোডের কন্ট্রোল প্যানেল পপআপে দেখানো ──────────
+// ── পপআপ বক্স ১০০% সলিড রাখার জন্য: থিমের আধা-স্বচ্ছ --bg-card কে পেজের ব্যাকগ্রাউন্ডের ওপর মিশিয়ে অপাক রং বানানো হয় ──
+function updateModalSolid() {
+  try {
+    var c = document.createElement('canvas'); c.width = c.height = 1;
+    var x = c.getContext('2d', { willReadFrequently: true });
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
+    document.body.appendChild(probe);
+    var get = function (prop, val) { probe.style[prop] = val; return getComputedStyle(probe)[prop]; };
+    var txt = get('color', 'var(--text)');
+    var card = get('backgroundColor', 'var(--bg-card)');
+    document.body.removeChild(probe);
+    var px = function (col) { x.clearRect(0, 0, 1, 1); x.fillStyle = '#000'; x.fillStyle = col; x.fillRect(0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data; };
+    var t = px(txt), light = (0.299 * t[0] + 0.587 * t[1] + 0.114 * t[2]) > 140;
+    x.clearRect(0, 0, 1, 1);
+    x.fillStyle = light ? '#121214' : '#ffffff'; x.fillRect(0, 0, 1, 1);
+    [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor, card].forEach(function (col) {
+      x.fillStyle = col; x.fillRect(0, 0, 1, 1);
+    });
+    var d = x.getImageData(0, 0, 1, 1).data;
+    document.documentElement.style.setProperty('--modal-solid', 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')');
+  } catch (e) {}
+}
+function openModal(id) {
+  updateModalSolid();
+  document.getElementById(id).classList.add('show');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+  if (statusStale && lastStatus && !modalOpen()) applyStatus(lastStatus); // পপআপ খোলা থাকার সময় আসা নতুন স্টেট এখন বসাই
+}
+
+// ── FIX #11 (আগের কোড থেকে): cmd() টগলের সাথে সাথে UI স্টেট সিংক করে ─────────
+// ── রিলে টগল: ডিভাইসের ack না এলে সুইচ আগের অবস্থায় ফেরে ───────────────────────
+function setRelay(i, el) {
+  if (!DEV) { el.checked = !el.checked; return; }
+  sendCmd({ cmd: 'set_relay', relay: i, state: el.checked })
+    .then(() => refreshLoadCardUI(i))
+    .catch(() => { el.checked = !el.checked; refreshLoadCardUI(i); });
+}
+function setTimer(i, sec) { // sec = 0 হলে টাইমার বাতিল
+  sendCmd({ cmd: 'set_timer', relay: i, seconds: sec }).then(() => QVX.cloud.refresh(DEV.id)).catch(() => {});
+}
+
+// ── Math Puzzle Challenge: Dismiss বাটনে ক্লিক করলে সরাসরি অ্যালার্ম বন্ধ না করে
+//     আগে একটা র‍্যান্ডম ম্যাথ প্রবলেম (x+y×z / x−y×z / x+y÷z ধরনের, precedence মেনে)
+//     সলভ করাতে হবে। ডিফিকাল্টি (Easy/Intermediate/Hard) localStorage-এ সেভ থাকে ──────
+let mathAnswer = 0;
+let mathDifficulty = localStorage.getItem('ascend_math_difficulty') || 'easy';
+let lastMathFormat = null; // ── আগের প্রবলেমের ফরম্যাট মনে রাখা হয়, যেন পরেরটা সবসময় অন্য ফরম্যাটের হয় ──
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// ── অ্যালার্ম মোডালে ডিফিকাল্টি বাটনে ক্লিক করলে সিলেকশন সেভ ও হাইলাইট হয় ──
+function setMathDifficulty(level, btn) {
+  mathDifficulty = level;
+  localStorage.setItem('ascend_math_difficulty', level);
+  document.querySelectorAll('.mathDiffBtn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+// ── প্রতিটা ডিফিকাল্টির জন্য সংখ্যার রেঞ্জ (add = যোগ/বিয়োগের সংখ্যা, mul = গুণের ফ্যাক্টর,
+//     div = ভাজক, quo = ভাগফল — ভাগ যেন সবসময় নিখুঁত (হোল নাম্বার) হয়) ──
+// Easy-তে রেঞ্জ মাঝারি রাখা হয়েছে (একদম বেসিক না, আবার Intermediate-এর মতো কঠিনও না)
+const MATH_RANGES = {
+  easy:         { add: [10, 40], mul: [2, 8],   div: [2, 6],  quo: [2, 8]  },
+  intermediate: { add: [10, 50], mul: [2, 12],  div: [2, 9],  quo: [2, 12] },
+  hard:         { add: [20, 99], mul: [3, 15],  div: [2, 12], quo: [3, 15] }
+};
+
+// ── প্রতিটা ফরম্যাট জেনারেটর { text, answer } রিটার্ন করে ──
+const MATH_FORMATS = {
+  add: (r) => {                                    // x + y
+    const x = randInt(r.add[0], r.add[1]);
+    const y = randInt(r.add[0], r.add[1]);
+    return { text: `${x} + ${y} = ?`, answer: x + y };
+  },
+  sub: (r) => {                                    // x − y (নেগেটিভ উত্তর এড়াতে x বড় রাখা হয়)
+    const y = randInt(r.add[0], r.add[1]);
+    const x = y + randInt(r.add[0], r.add[1]);
+    return { text: `${x} − ${y} = ?`, answer: x - y };
+  },
+  mul: (r) => {                                    // y × z
+    const y = randInt(r.mul[0], r.mul[1]);
+    const z = randInt(r.mul[0], r.mul[1]);
+    return { text: `${y} × ${z} = ?`, answer: y * z };
+  },
+  div: (r) => {                                    // y ÷ z (নিখুঁত ভাগ)
+    const z = randInt(r.div[0], r.div[1]);
+    const q = randInt(r.quo[0], r.quo[1]);
+    return { text: `${z * q} ÷ ${z} = ?`, answer: q };
+  },
+  add_mul: (r) => {                                // x + (y × z)
+    const y = randInt(r.mul[0], r.mul[1]);
+    const z = randInt(r.mul[0], r.mul[1]);
+    const x = randInt(r.add[0], r.add[1]);
+    return { text: `${x} + ${y} × ${z} = ?`, answer: x + y * z };
+  },
+  sub_mul: (r) => {                                // x − (y × z), x যেন বড় থাকে
+    const y = randInt(r.mul[0], r.mul[1]);
+    const z = randInt(r.mul[0], r.mul[1]);
+    const x = y * z + randInt(r.add[0], r.add[1]);
+    return { text: `${x} − ${y} × ${z} = ?`, answer: x - y * z };
+  },
+  add_div: (r) => {                                // x + (y ÷ z)
+    const z = randInt(r.div[0], r.div[1]);
+    const q = randInt(r.quo[0], r.quo[1]);
+    const x = randInt(r.add[0], r.add[1]);
+    return { text: `${x} + ${z * q} ÷ ${z} = ?`, answer: x + q };
+  },
+  sub_div: (r) => {                                // x − (y ÷ z), x যেন বড় থাকে
+    const z = randInt(r.div[0], r.div[1]);
+    const q = randInt(r.quo[0], r.quo[1]);
+    const x = q + randInt(r.add[0], r.add[1]);
+    return { text: `${x} − ${z * q} ÷ ${z} = ?`, answer: x - q };
+  },
+  mul_add: (r) => {                                // (x × y) + z
+    const x = randInt(r.mul[0], r.mul[1]);
+    const y = randInt(r.mul[0], r.mul[1]);
+    const z = randInt(r.add[0], r.add[1]);
+    return { text: `${x} × ${y} + ${z} = ?`, answer: x * y + z };
+  },
+  mul_sub: (r) => {                                // (x × y) − z, উত্তর যেন নেগেটিভ না হয়
+    const x = randInt(r.mul[0], r.mul[1]);
+    const y = randInt(r.mul[0], r.mul[1]);
+    const maxZ = Math.max(1, Math.min(r.add[1], x * y - 1));
+    const minZ = Math.min(r.add[0], maxZ);
+    const z = randInt(minZ, maxZ);
+    return { text: `${x} × ${y} − ${z} = ?`, answer: x * y - z };
+  }
+};
+
+// ── ডিফিকাল্টি অনুযায়ী কোন কোন ফরম্যাট আসতে পারবে ──
+// Easy: একধাপের যোগ/বিয়োগ/গুণ/ভাগের পাশাপাশি মাঝে মাঝে হালকা কম্বাইন্ড (যোগ/বিয়োগ + গুণ) অপারেশনও আসবে
+// Intermediate: সহজ ও কম্বাইন্ড (যোগ/বিয়োগ + গুণ/ভাগ) দুটোই মিক্স হয়ে আসে
+// Hard: শুধু কম্বাইন্ড (দুই ধাপের) অপারেশন আসে
+const MATH_FORMAT_SETS = {
+  easy:         ['add', 'sub', 'mul', 'div', 'add_mul', 'sub_mul'],
+  intermediate: ['add', 'sub', 'mul', 'div', 'add_mul', 'sub_mul', 'add_div', 'sub_div'],
+  hard:         ['add_mul', 'sub_mul', 'add_div', 'sub_div', 'mul_add', 'mul_sub']
+};
+
+function generateMathProblem() {
+  const r = MATH_RANGES[mathDifficulty] || MATH_RANGES.easy;
+  const formats = MATH_FORMAT_SETS[mathDifficulty] || MATH_FORMAT_SETS.easy;
+
+  // আগেরটার সাথে ফরম্যাট যেন না মেলে (ভুল উত্তর দিলে পরেরটা অন্য ফরম্যাটের আসবে)
+  let formatName;
+  do {
+    formatName = formats[randInt(0, formats.length - 1)];
+  } while (formats.length > 1 && formatName === lastMathFormat);
+  lastMathFormat = formatName;
+
+  const problem = MATH_FORMATS[formatName](r);
+  mathAnswer = problem.answer;
+  document.getElementById('mathProblem').innerText = problem.text;
+}
+
+function dismissAlarm() {
+  if (!DEV) return;
+  document.getElementById('mathAnswerInput').value = '';
+  document.getElementById('mathError').innerText = '';
+  generateMathProblem();
+  openModal('modalMathChallenge');
+  setTimeout(() => document.getElementById('mathAnswerInput').focus(), 150);
+}
+
+function checkMathAnswer() {
+  const input = document.getElementById('mathAnswerInput');
+  const errEl = document.getElementById('mathError');
+  const val = parseInt(input.value, 10);
+  if (!isNaN(val) && val === mathAnswer) {
+    errEl.innerText = '';
+    closeModal('modalMathChallenge');
+    sendCmd({ cmd: 'dismiss_alarm' }).then(() => QVX.cloud.refresh(DEV.id)).catch(() => {});
+  } else {
+    errEl.innerText = 'Incorrect, try again!';
+    input.value = '';
+    generateMathProblem();
+    input.focus();
+  }
+}
+
+// ── পেজ লোড হওয়ার সময় আগে থেকে সেভ করা ডিফিকাল্টি বাটনটা হাইলাইট করে দেওয়া হচ্ছে ──
+document.getElementById('diff_' + mathDifficulty)?.classList.add('active');
+
+// ══════════════════════════════════════════════════════════════════════════
+// v9.7: মাল্টিপল অ্যালার্ম (৫টা), বিপ প্যাটার্ন, রিপিট ডে
+//  - ডিভাইস শুধু Alarm1..Alarm5 / Disc1..Disc5 প্লেসহোল্ডার চেনে; আসল টাইটেল/
+//    ডিস্ক্রিপশন এই ফোনের localStorage-এ (ডিভাইস অনুযায়ী) সেভ হয়।
+//  - days = ৭-বিট মাস্ক: bit0=Sun ... bit6=Sat, 127 = Every day
+//  - পুরনো (v9.6) ফার্মওয়্যারে alarms[] নেই — তখন শুধু অ্যালার্ম ১, প্যাটার্ন/ডে সেকশন লুকানো
+// ══════════════════════════════════════════════════════════════════════════
+const ALARM_PATTERNS = ['Classic Beep', 'Heavy Sleeper', 'Escalating Pulse', 'Rapid Burst', 'Gentle Wake'];
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const PREVIEW_MS = 5000;
+let alarmsData = [];
+let alarmV97 = false;
+let editAlarmId = 1, editDays = 127, editPattern = 0;
+let previewingIdx = -1, previewTimer = null;
+
+function alarmMetaKey() { return 'ascend_alarm_meta_' + (DEV ? DEV.cid.split('-').pop() : 'default'); }
+function alarmMeta() { try { return JSON.parse(localStorage.getItem(alarmMetaKey()) || '{}'); } catch (e) { return {}; } }
+function alarmTitle(a) { const m = alarmMeta()[a.title]; return (m && m.title) || ('Alarm ' + a.id); }
+function alarmDesc(a) { const m = alarmMeta()[a.title]; return (m && m.desc) || ''; }
+
+function daysLabel(mask) {
+  if (mask === 127) return 'Every day';
+  if (mask === 62) return 'Weekdays';
+  if (mask === 65) return 'Weekend';
+  if (!mask) return 'No days';
+  return DAY_NAMES.filter((n, i) => mask & (1 << i)).join(', ');
+}
+
+function applyAlarmStatus(d) {
+  if (Array.isArray(d.alarms)) {
+    alarmV97 = true;
+    alarmsData = d.alarms;
+  } else {
+    alarmV97 = false;
+    alarmsData = [{ id: 1, title: 'Alarm1', desc: 'Disc1', t: d.alTime || '06:30', en: !!d.alEn, crazy: !!d.alCrazy, p: 0, days: 127 }];
+  }
+  const n = alarmsData.filter(a => a.en).length;
+  document.getElementById('alarmState').innerText = n ? (n + ' of ' + alarmsData.length + ' enabled') : 'All off';
+}
+
+function openAlarmList() {
+  renderAlarmList();
+  openModal('modalAlarmList');
+}
+
+function renderAlarmList() {
+  const box = document.getElementById('alarmListBox');
+  box.innerHTML = '';
+  alarmsData.forEach(a => {
+    const row = document.createElement('div');
+    row.className = 'al-row' + (a.en ? '' : ' off');
+    const time = document.createElement('div'); time.className = 'al-time'; time.textContent = a.t;
+    const main = document.createElement('div'); main.className = 'al-main';
+    const ttl = document.createElement('div'); ttl.className = 'al-title'; ttl.textContent = alarmTitle(a);
+    const sub = document.createElement('div'); sub.className = 'al-sub';
+    const desc = alarmDesc(a);
+    sub.textContent = (desc ? desc + ' · ' : '') + (alarmV97 ? daysLabel(a.days) + ' · ' + ALARM_PATTERNS[a.p] : 'Daily');
+    main.appendChild(ttl); main.appendChild(sub);
+    const sw = document.createElement('label'); sw.className = 'switch';
+    sw.onclick = e => e.stopPropagation();
+    const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!a.en;
+    inp.onchange = () => quickToggleAlarm(a.id, inp);
+    const sl = document.createElement('span'); sl.className = 'slider';
+    sw.appendChild(inp); sw.appendChild(sl);
+    row.appendChild(time); row.appendChild(main); row.appendChild(sw);
+    row.onclick = () => openAlarmEdit(a.id);
+    box.appendChild(row);
+  });
+  document.getElementById('alarmListHint').innerText = alarmV97 ? '' : 'Update the device firmware to v9.7 to use 5 alarms, repeat days and beep patterns.';
+}
+
+function alarmPayload(a, o) { // ডিভাইসে পুরো অ্যালার্ম স্লট পাঠাই (শুধু এক ফিল্ড বদলালেও)
+  const p = Object.assign({ cmd: 'set_alarm', id: a.id, t: a.t, en: !!a.en, crazy: !!a.crazy }, o || {});
+  if (alarmV97) { if (p.p === undefined) p.p = a.p || 0; if (p.days === undefined) p.days = a.days; }
+  return p;
+}
+
+function quickToggleAlarm(id, el) {
+  const a = alarmsData.find(x => x.id === id);
+  if (!DEV || !a) { el.checked = !el.checked; return; }
+  const en = !!el.checked;
+  sendCmd(alarmPayload(a, { en }))
+    .then(() => {
+      a.en = en;
+      applyAlarmStatus({ alarms: alarmV97 ? alarmsData : undefined, alTime: alarmsData[0].t, alEn: alarmsData[0].en, alCrazy: alarmsData[0].crazy });
+      renderAlarmList();
+    })
+    .catch(() => { el.checked = !el.checked; });
+}
+
+function openAlarmEdit(id) {
+  const a = alarmsData.find(x => x.id === id); if (!a) return;
+  stopPreview();
+  editAlarmId = id; editDays = a.days; editPattern = a.p || 0;
+  document.getElementById('alEditHeading').innerText = alarmTitle(a);
+  document.getElementById('alTitleInput').value = (alarmMeta()[a.title] || {}).title || '';
+  document.getElementById('alDescInput').value = alarmDesc(a);
+  document.getElementById('alPlaceholderHint').innerText = a.title + ' / ' + a.desc;
+  document.getElementById('alTime').value = a.t;
+  document.getElementById('alEn').checked = !!a.en;
+  document.getElementById('alCrazy').checked = !!a.crazy;
+  document.querySelectorAll('.v97only').forEach(el => { el.style.display = alarmV97 ? '' : 'none'; });
+  renderDayChips();
+  renderPatternRows();
+  closeModal('modalAlarmList');
+  openModal('modalAlarm');
+}
+
+function closeAlarmEdit() {
+  stopPreview();
+  closeModal('modalAlarm');
+  openAlarmList();
+}
+
+function renderDayChips() {
+  const box = document.getElementById('alDays');
+  box.innerHTML = '';
+  DAY_NAMES.forEach((n, i) => {
+    const c = document.createElement('div');
+    c.className = 'day-chip' + (editDays & (1 << i) ? ' sel' : '');
+    c.textContent = n;
+    c.onclick = () => { editDays ^= (1 << i); renderDayChips(); };
+    box.appendChild(c);
+  });
+}
+function setAlarmDays(mask) { editDays = mask; renderDayChips(); }
+
+function renderPatternRows() {
+  const box = document.getElementById('alPatterns');
+  box.innerHTML = '';
+  ALARM_PATTERNS.forEach((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'pat-row' + (i === editPattern ? ' sel' : '');
+    const rd = document.createElement('div'); rd.className = 'pat-radio';
+    const nm = document.createElement('div'); nm.className = 'pat-name'; nm.textContent = name;
+    const pl = document.createElement('button'); pl.type = 'button';
+    pl.className = 'pat-play' + (previewingIdx === i ? ' playing' : '');
+    pl.textContent = previewingIdx === i ? 'Stop' : 'Preview';
+    pl.onclick = e => { e.stopPropagation(); togglePreview(i); };
+    row.appendChild(rd); row.appendChild(nm); row.appendChild(pl);
+    row.onclick = () => { editPattern = i; renderPatternRows(); };
+    box.appendChild(row);
+  });
+}
+
+// প্রিভিউ: ডিভাইস নিজেই ৫ সেকেন্ড বাজিয়ে থামে; Stop চাপলে /PREVIEW_PATTERN?stop=1
+function togglePreview(i) {
+  if (!DEV) return;
+  if (previewingIdx === i) { stopPreview(); return; }
+  clearTimeout(previewTimer);
+  previewingIdx = i;
+  renderPatternRows();
+  sendCmd({ cmd: 'preview_pattern', p: i }).catch(() => { previewingIdx = -1; renderPatternRows(); });
+  previewTimer = setTimeout(() => { previewingIdx = -1; renderPatternRows(); }, PREVIEW_MS);
+}
+function stopPreview() {
+  clearTimeout(previewTimer);
+  if (previewingIdx !== -1) {
+    previewingIdx = -1;
+    if (DEV) QVX.cloud.send(DEV.id, { cmd: 'preview_pattern', stop: true }).catch(() => {});
+    if (document.getElementById('alPatterns')) renderPatternRows();
+  }
+}
+
+function saveAlarm(btn) {
+  if (!DEV) return;
+  stopPreview();
+  const id = editAlarmId;
+  const t = document.getElementById('alTime').value;
+  const en = document.getElementById('alEn').checked;
+  const crazy = document.getElementById('alCrazy').checked;
+  if (!t) { if (btn) { btn.innerText = 'Pick a time'; setTimeout(() => { btn.innerText = 'Save Alarm'; }, 2000); } return; }
+  if (alarmV97 && !editDays) { if (btn) { btn.innerText = 'Pick at least one day'; setTimeout(() => { btn.innerText = 'Save Alarm'; }, 2000); } return; }
+  const p = { cmd: 'set_alarm', id, t, en, crazy };
+  if (alarmV97) { p.p = editPattern; p.days = editDays; }
+  if (btn) btn.innerText = 'Saving...';
+  sendCmd(p)
+    .then(() => {
+      if (btn) btn.innerText = '✓ Saved!';
+      // টাইটেল/ডিস্ক্রিপশন শুধু ফোনে সেভ হয় (ডিভাইসে নয়)
+      const a = alarmsData.find(x => x.id === id);
+      if (a) {
+        const meta = alarmMeta();
+        meta[a.title] = { title: document.getElementById('alTitleInput').value.trim(), desc: document.getElementById('alDescInput').value.trim() };
+        localStorage.setItem(alarmMetaKey(), JSON.stringify(meta));
+        a.t = t; a.en = en; a.crazy = crazy;
+        if (alarmV97) { a.p = editPattern; a.days = editDays; }
+        applyAlarmStatus({ alarms: alarmV97 ? alarmsData : undefined, alTime: alarmsData[0].t, alEn: alarmsData[0].en, alCrazy: alarmsData[0].crazy });
+      }
+      setTimeout(() => { closeAlarmEdit(); }, 600);
+    })
+    .catch(() => { if (btn) btn.innerText = '✗ Failed'; })
+    .finally(() => { if (btn) setTimeout(() => { btn.innerText = 'Save Alarm'; }, 2000); });
+}
+
+// ── Fan Cooldown Mode: toggle সাথে সাথে সেভ হয় (চালু/বন্ধ), সময় বদলালে
+// "Save Cooldown" বাটনে চাপ দিতে হবে। মিনিট UI-তে দেখানো হচ্ছে, ফার্মওয়্যারে সেকেন্ড পাঠানো হয়।
+function saveCooldown(el) {
+  if (!DEV) return;
+  const enChk = document.getElementById('coolEn');
+  const en = enChk.checked;
+  const runSec = Math.min(65535, Math.max(1, Math.round((parseFloat(document.getElementById('coolRun').value) || 5) * 60)));
+  const offSec = Math.min(65535, Math.max(1, Math.round((parseFloat(document.getElementById('coolOff').value) || 1) * 60)));
+  const isBtn = el && el.tagName === 'BUTTON';
+  if (isBtn) el.innerText = 'Saving...';
+  sendCmd({ cmd: 'set_cooldown', en, run: runSec, off: offSec })
+    .then(() => {
+      if (isBtn) el.innerText = '✓ Saved!';
+      document.getElementById('coolState').innerText = enChk.checked ? 'Running' : 'Disabled';
+      QVX.cloud.refresh(DEV.id);
+    })
+    .catch(() => {
+      if (isBtn) el.innerText = '✗ Failed';
+      else { enChk.checked = !enChk.checked; document.getElementById('coolEnModal').checked = enChk.checked; } // টগল ফেইল হলে UI রিভার্ট
+    })
+    .finally(() => { if (isBtn) setTimeout(() => { el.innerText = 'Save Cooldown'; }, 2000); });
+}
+
+function updateCoolPhaseDisplay() {
+  const box = document.getElementById('coolPhase');
+  const text = document.getElementById('coolPhaseText');
+  if (!cool_en || !cool_phase) {
+    box.classList.remove('show', 'run', 'cool');
+    return;
+  }
+  box.classList.add('show');
+  box.classList.toggle('run', cool_phase === 'run');
+  box.classList.toggle('cool', cool_phase === 'cool');
+  const label = cool_phase === 'run' ? 'Fan Running' : 'Cooling Down';
+  const rem = fmtCountdown(cool_remaining).replace('⏱ ', '');
+  text.innerText = rem ? `${label} — ${rem}` : label;
+}
+
+function saveAll(btn) {
+  if (!DEV) return;
+  const c = { cmd: 'set_auto' };
+  for (let i = 1; i <= 2; i++) {
+    c['l' + i + 'e'] = document.getElementById('l' + i + 'Auto').checked;
+    c['l' + i + 'on'] = document.getElementById('l' + i + 'On').value || '00:00';
+    c['l' + i + 'off'] = document.getElementById('l' + i + 'Off').value || '00:00';
+  }
+  btn.innerText = 'Saving...';
+  sendCmd(c)
+    .then(() => { btn.innerText = '✓ Saved!'; })
+    .catch(() => { btn.innerText = '✗ Failed'; })
+    .finally(() => { setTimeout(() => { btn.innerText = 'Save Automation'; }, 2000); });
+}
+
+// ── Power Restore Mode: মোডালের এনাবল টগল — শুধু en=1/0 পাঠায়, শিডিউল
+// উইন্ডো (start/end) অপরিবর্তিত থাকে (ফার্মওয়্যার আর্গুমেন্ট না পেলে আগের
+// ভ্যালুই রেখে দেয়) ──────────────────────────────────────────────────────
+function savePowerRestore(el) {
+  if (!DEV) { el.checked = !el.checked; return; }
+  const start = document.getElementById('pwrWinStart').value || '00:00';
+  const end = document.getElementById('pwrWinEnd').value || '00:00';
+  sendCmd({ cmd: 'set_power_restore', en: el.checked, start, end })
+    .then(() => { updatePwrStatusLabel(); })
+    .catch(() => { el.checked = !el.checked; });
+}
+
+// ── Power Restore Mode: শিডিউল সেভ — এনাবল স্টেট + টাইম-উইন্ডো একসাথে পাঠায় ──
+function saveRestoreSchedule(btn) {
+  if (!DEV) return;
+  const en = document.getElementById('pwrRestore').checked;
+  const start = document.getElementById('pwrWinStart').value || '00:00';
+  const end = document.getElementById('pwrWinEnd').value || '00:00';
+  btn.innerText = 'Saving...';
+  sendCmd({ cmd: 'set_power_restore', en, start, end })
+    .then(() => { btn.innerText = '✓ Saved!'; updatePwrStatusLabel(); })
+    .catch(() => { btn.innerText = '✗ Failed'; })
+    .finally(() => { setTimeout(() => { btn.innerText = 'Save Schedule'; }, 2000); });
+}
+
+// ── কুইক-সেটিংস রো-তে দেখানো স্ট্যাটাস: Disabled / Enabled (Always) / Enabled (HH:MM–HH:MM) ──
+function updatePwrStatusLabel() {
+  const label = document.getElementById('powerState');
+  const en = document.getElementById('pwrRestore').checked;
+  if (!en) { label.innerText = 'Disabled'; return; }
+  const start = document.getElementById('pwrWinStart').value;
+  const end = document.getElementById('pwrWinEnd').value;
+  label.innerText = (start && end && start !== end) ? `Enabled (${start}–${end})` : 'Enabled (Always)';
+}
+
+function fmtCountdown(s) {
+  if (s <= 0) return '';
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (h > 0) return `⏱ ${h}h ${m}m left`;
+  if (m > 0) return `⏱ ${m}m ${sec}s left`;
+  return `⏱ ${sec}s left`;
+}
+
+// ── ডিভাইস আপডেট ইনস্টল (পপআপের "Update Device" বাটন থেকে) ──
+function installDeviceUpdate(btn, close) {
+  if (!DEV) return;
+  if (!confirm('Once the device update starts, it will restart on its own and stay offline for a while. Do you want to proceed?')) return;
+  btn.disabled = true;
+  btn.innerText = 'Updating…';
+  sendCmd({ cmd: 'install_update' })
+    .then(() => {
+      btn.innerText = 'Rebooting…';
+      setTimeout(close, 1500);
+    })
+    .catch(() => {
+      btn.disabled = false;
+      btn.innerText = 'Update Device';
+    });
+}
+
+// ── ডিভাইসের স্টেট MQTT-তে আসে (পোলিং নেই) ────────────────────────────────────
+let lastStatus = null, statusStale = false;
+function modalOpen() { return !!document.querySelector('.modal-overlay.show'); }
+function onState(d) {
+  lastStatus = d;
+  // কোনো মডাল ওভারলে খোলা থাকলে এখন বসাই না, যাতে ইউজার এডিট করার সময় ফিল্ড ওভাররাইট না হয়; মডাল বন্ধ হলে বসবে
+  if (modalOpen()) { statusStale = true; return; }
+  applyStatus(d);
+}
+function applyStatus(d) {
+  statusStale = false;
+  if (!d) return;
+  // ডিভাইসের নতুন ফার্মওয়্যার থাকলে পেজে ঢুকেই আপডেট পপআপ (একবারই দেখায়)
+  QVX.deviceUpdatePopup(d, installDeviceUpdate);
+  if (d.time) { const t = String(d.time).split(':'); localTime.setHours(+t[0] || 0, +t[1] || 0, +t[2] || 0); }
+  document.getElementById('date').innerText = dateFmt.format(d.epoch ? new Date(d.epoch * 1000) : new Date());
+  updateGreeting();
+
+  document.getElementById('sw1').checked = d.r1;
+  document.getElementById('sw2').checked = d.r2;
+  document.getElementById('l1Auto').checked = d.l1Auto;
+  document.getElementById('l2Auto').checked = d.l2Auto;
+  document.getElementById('l1On').value = d.l1On || "";
+  document.getElementById('l1Off').value = d.l1Off || "";
+  document.getElementById('l2On').value = d.l2On || "";
+  document.getElementById('l2Off').value = d.l2Off || "";
+  document.getElementById('pwrRestore').checked = !!d.powerRestoreEn;
+  document.getElementById('pwrWinStart').value = d.restoreWinStart || '00:00';
+  document.getElementById('pwrWinEnd').value = d.restoreWinEnd || '00:00';
+  updatePwrStatusLabel();
+  applyAlarmStatus(d);
+  paintCon();
+  document.getElementById('alarmBanner').classList.toggle('show', !!d.alarmRinging);
+  {
+    const ringA = alarmsData.find(x => x.id === d.alarmRingId);
+    document.getElementById('alarmBannerText').innerText = 'Alarm Ringing' + (ringA ? ' — ' + alarmTitle(ringA) : '');
+  }
+  t1_remaining = d.t1 || 0;
+  t2_remaining = d.t2 || 0;
+  refreshLoadCardUI(1);
+  refreshLoadCardUI(2);
+  cool_en = !!d.l2CoolEn;
+  cool_phase = d.l2CoolPhase || '';
+  cool_remaining = d.l2CoolRem || 0;
+  document.getElementById('coolEn').checked = cool_en;
+  document.getElementById('coolEnModal').checked = cool_en;
+  document.getElementById('coolState').innerText = cool_en ? 'Running' : 'Disabled';
+  document.getElementById('coolRun').value = d.l2CoolRun ? +(d.l2CoolRun / 60).toFixed(2) : 5;
+  document.getElementById('coolOff').value = d.l2CoolOff ? +(d.l2CoolOff / 60).toFixed(2) : 1;
+  updateCoolPhaseDisplay();
+}
+
+const clockEl = document.getElementById('clock');
+setInterval(() => {
+  localTime.setSeconds(localTime.getSeconds() + 1);
+  clockEl.textContent = localTime.toTimeString().slice(0, 5); // HH:MM
+  if (t1_remaining > 0) { t1_remaining--; refreshLoadCardUI(1); }
+  if (t2_remaining > 0) { t2_remaining--; refreshLoadCardUI(2); }
+  if (cool_en && cool_remaining > 0) { cool_remaining--; updateCoolPhaseDisplay(); }
+}, 1000);
+
+// ── অ্যাকাউন্টের ডিভাইস বেছে ক্লাউডে (MQTT) কানেক্ট ──────────────────────────────
+QVX.ready(function () {
+  DEV = QVX.active();
+  if (!DEV || DEV.type !== 'pro') { location.replace('devices.html'); return; }
+  paintCon();
+  QVX.cloud.watch(DEV.id, function (n, v) {
+    if (n === 'state') onState(v);
+    else if (n === 'status' || n === 'link') paintCon();
+  });
+  // ডিভাইস শুধু বদলালে স্টেট পাঠায় — মাঝে মাঝে তাজা স্টেট চেয়ে টাইমার/সময় মিলিয়ে নিই
+  setInterval(function () { if (!document.hidden) QVX.cloud.refresh(DEV.id); }, 30000);
+});
+
+// জুম/সিলেকশন ব্লকিং লজিক lock.js-এ একবারই ডিফাইন করা আছে (নিচে লোড হচ্ছে) —
+// এখানে ডুপ্লিকেট লিসেনার রাখা হয়নি, যাতে প্রতিটা টাচ/স্ক্রল ইভেন্টে দুইবার
+// handler না চলে (এটাই আসল ল্যাগের বড় কারণ ছিল)।
+</script>
+<script>QVX.nav('');</script>
+<script>
+// ── devices পেজে দেওয়া ডিভাইসের নাম (যেমন Bedroom) টাইটেলের পাশে ছোট করে দেখানো ──
+QVX.ready(function () {
+  var d = QVX.active();
+  var el = document.getElementById('devName');
+  if (!d || !d.name || d.name === QVX.T.pro.n) return; // নাম না দিলে ডিফল্ট নাম লুকানো থাকবে
+  el.textContent = d.name;
+  el.title = d.name;
+  el.hidden = false;
+});
+</script>
+<script src="lock.js"></script>
+<script>
+// ব্যাক বাটন: আগের পেজে ফিরে যায়; হিস্ট্রি না থাকলে Devices পেজে
+function qvxGoBack() {
+  if (window.history.length > 1) window.history.back();
+  else location.href = 'devices.html';
+}
+</script>
+</body>
+</html>

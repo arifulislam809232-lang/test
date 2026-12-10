@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css"><script src="app.js"></script><title>Devices</title></head>
+<body class="qvx-themed-body">
+<main class="wrap">
+  <div class="hero"><small id="sub"></small><h1>Devices</h1></div>
+  <div class="chips" id="chips"></div>
+  <div class="list" id="list"></div>
+</main>
+<script>
+QVX.header('');
+QVX.nav('devices');
+var D = [], f = 'all', st = {};
+function sub() {
+  var n = D.filter(function (d) { return st[d.id] === 'on'; }).length;
+  document.getElementById('sub').textContent = D.length ? n + ' of ' + D.length + ' online' : '';
+}
+function draw() {
+  var types = ['all'].concat(Object.keys(QVX.T).filter(function (k) { return D.some(function (d) { return d.type === k; }); }));
+  document.getElementById('chips').innerHTML = types.length < 3 ? '' : types.map(function (k) {
+    return '<button class="chip' + (k === f ? ' sel' : '') + '" onclick="f=\'' + k + '\';draw()">' + (k === 'all' ? 'All' : QVX.T[k].n) + '</button>';
+  }).join('');
+  var L = D.filter(function (d) { return f === 'all' || d.type === f; });
+  document.getElementById('list').innerHTML = L.length ? L.map(function (d) {
+    var t = QVX.T[d.type] || QVX.T.pro, s = st[d.id] || 'off';
+    return '<div class="row ' + s + '"><div class="ic" onclick="QVX.open(\'' + d.id + '\')"><i class="fa-solid ' + t.i + '"></i></div>' +
+      '<div class="grow" onclick="QVX.open(\'' + d.id + '\')"><b>' + QVX.esc(d.name) + '</b><span class="s">' + t.n + (d.room ? ' · ' + QVX.esc(d.room) : '') + '</span></div>' +
+      '<span class="pill ' + s + '">' + (s === 'on' ? 'Online' : s === 'key' ? 'Not ready' : 'Offline') + '</span>' +
+      '<a class="icon-btn" onclick="editDev(\'' + d.id + '\')"><i class="fa-solid fa-pen" style="font-size:13px"></i></a></div>';
+  }).join('') : '<div class="empty"><b>No devices here</b>' + (QVX.account.devicesError() ? 'Could not load your devices. Check your internet and reopen this page.' : 'Devices linked to your Qorvex account appear here automatically.') + '</div>';
+  sub();
+}
+/* নাম ও রুম শুধু এই ফোনে সেভ হয় (অ্যাকাউন্টের ডিভাইস রেকর্ড বদলায় না) */
+function editDev(id) {
+  var d = QVX.find(id); if (!d) return;
+  var u = QVX.user.get(), me = (u.nickname || u.name || 'My Room').trim(), isMe = d.roomType === 'user';
+  var w = document.createElement('div');
+  w.style.cssText = 'position:fixed;inset:0;z-index:9800;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
+  w.innerHTML = '<div style="width:100%;max-width:340px;background:var(--bg-card);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:20px 18px 16px">' +
+    '<b style="font-size:17px;display:block">Edit device</b>' +
+    '<label style="margin-top:14px">Name</label><input id="ed-n" type="text" maxlength="40" style="border-radius:var(--shape-sm)">' +
+    '<label>Room</label><input id="ed-r" type="text" maxlength="40" placeholder="e.g. Bedroom" style="border-radius:var(--shape-sm)">' +
+    '<div class="chips" style="padding:10px 0 0"><button class="chip" id="ed-me" type="button"><i class="fa-solid fa-user"></i> ' + QVX.esc(me) + '</button></div>' +
+    '<div style="display:flex;gap:10px;margin-top:14px"><button id="ed-x" style="flex:1;padding:12px;border:0;border-radius:12px;font-size:14px;font-weight:600;background:var(--input-bg);color:var(--text);cursor:pointer">Cancel</button>' +
+    '<button id="ed-s" style="flex:1;padding:12px;border:0;border-radius:12px;font-size:14px;font-weight:600;background:var(--accent);color:var(--on-accent,#fff);cursor:pointer">Save</button></div></div>';
+  document.body.appendChild(w);
+  var n = w.querySelector('#ed-n'), r = w.querySelector('#ed-r'), m = w.querySelector('#ed-me');
+  n.value = d.name || ''; r.value = d.room || '';
+  function paintMe() { m.classList.toggle('sel', isMe); }
+  paintMe();
+  m.onclick = function () { isMe = !isMe; if (isMe) r.value = me; paintMe(); }; /* "My room" চিপ: কমান্ডে "my room fan" বোঝার জন্য */
+  r.oninput = function () { if (isMe && r.value.trim() !== me) { isMe = false; paintMe(); } };
+  w.querySelector('#ed-x').onclick = function () { w.remove(); };
+  w.addEventListener('click', function (e) { if (e.target === w) w.remove(); });
+  w.querySelector('#ed-s').onclick = function () {
+    var nm = n.value.trim(), rm = r.value.trim();
+    QVX.setMeta(id, { name: nm && nm !== QVX.T[d.type].n ? nm : '', room: rm, roomType: isMe && rm ? 'user' : '' });
+    w.remove(); draw(); QVX.toast('Saved');
+  };
+}
+QVX.ready(function () {
+  D = QVX.list(); draw();
+  D.forEach(function (d) { QVX.ping(d).then(function (s) { st[d.id] = s; draw(); }); });
+  window.addEventListener('qvx-presence', function (e) { st[e.detail.id] = e.detail.online ? 'on' : 'off'; draw(); }); // লাইভ
+});
+</script>
+<script src="lock.js"></script>
+<script src="assistant.js"></script>
+</body></html>
