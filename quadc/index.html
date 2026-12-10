@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ascend Node Quad — কন্ট্রোল</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">Ascend Node Quad</div>
+  <div class="pills">
+    <span id="connPill" class="pill off">ব্রোকার: বিচ্ছিন্ন</span>
+    <span id="devPill" class="pill off">ডিভাইস: অজানা</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- সাইন ইন -->
+  <section class="card login-card" id="loginCard" hidden>
+    <h2>সাইন ইন</h2>
+    <p>তোমার ডিভাইসগুলো দেখতে Google দিয়ে সাইন ইন করো।</p>
+    <button id="btnGoogle" class="gbtn">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+      Google দিয়ে সাইন ইন
+    </button>
+  </section>
+
+  <!-- আমার ডিভাইস -->
+  <section class="card" id="devCard" hidden>
+    <div class="user-line">
+      <span id="userEmail"></span>
+      <div class="row" style="margin:0">
+        <button id="btnReload" class="sm ghost">রিলোড</button>
+        <button id="btnDisconnect" class="sm ghost" hidden>ডিসকানেক্ট</button>
+        <button id="btnSignOut" class="sm">সাইন আউট</button>
+      </div>
+    </div>
+    <h2>আমার ডিভাইস</h2>
+    <div id="devList" class="dev-list"></div>
+    <p class="hint" id="devHint"></p>
+  </section>
+
+  <div id="panel" class="locked">
+
+    <!-- অ্যালার্ম বাজছে -->
+    <div id="ringBanner" class="banner" hidden>
+      <span id="ringText">অ্যালার্ম বাজছে</span>
+      <button id="btnDismiss" class="danger">বন্ধ করো</button>
+    </div>
+
+    <!-- আপডেট -->
+    <div id="updBanner" class="banner info" hidden>
+      <span id="updText"></span>
+      <button id="btnUpdate" class="primary">ইনস্টল</button>
+    </div>
+
+    <!-- ডিভাইস তথ্য -->
+    <section class="card">
+      <h2>ডিভাইস</h2>
+      <div class="stats">
+        <div><span>সময়</span><b id="stTime">--:--:--</b></div>
+        <div><span>WiFi</span><b id="stWifi">--</b></div>
+        <div><span>সিগন্যাল</span><b id="stRssi">--</b></div>
+        <div><span>ফার্মওয়্যার</span><b id="stFw">--</b></div>
+      </div>
+    </section>
+
+    <!-- রিলে -->
+    <section class="card">
+      <h2>লোড কন্ট্রোল</h2>
+      <div id="relays" class="relays"></div>
+    </section>
+
+    <!-- অ্যালার্ম -->
+    <section class="card">
+      <h2>অ্যালার্ম</h2>
+      <div id="alarms"></div>
+    </section>
+
+    <!-- অটো শিডিউল -->
+    <section class="card">
+      <h2>অটো শিডিউল</h2>
+      <div id="autoRows"></div>
+      <div class="row"><button id="btnSaveAuto" class="primary">সেভ</button></div>
+    </section>
+
+    <!-- কুলডাউন -->
+    <section class="card">
+      <h2>কুলডাউন মোড</h2>
+      <div class="grid2">
+        <label class="chk"><input id="coolEn" type="checkbox"> চালু</label>
+        <label>লোড
+          <select id="coolRelay">
+            <option value="1">L1</option><option value="2">L2</option>
+            <option value="3">L3</option><option value="4">L4</option>
+          </select>
+        </label>
+        <label>চলবে (সেকেন্ড)
+          <input id="coolRun" type="number" min="1" max="65535">
+        </label>
+        <label>বন্ধ থাকবে (সেকেন্ড)
+          <input id="coolOff" type="number" min="1" max="65535">
+        </label>
+      </div>
+      <p class="hint" id="coolInfo"></p>
+      <div class="row"><button id="btnSaveCool" class="primary">সেভ</button></div>
+    </section>
+
+    <!-- পাওয়ার রিস্টোর -->
+    <section class="card">
+      <h2>পাওয়ার রিস্টোর</h2>
+      <div class="grid2">
+        <label class="chk"><input id="prEn" type="checkbox"> চালু</label>
+        <span></span>
+        <label>শুরু <input id="prStart" type="time"></label>
+        <label>শেষ <input id="prEnd" type="time"></label>
+      </div>
+      <div class="row"><button id="btnSavePr" class="primary">সেভ</button></div>
+    </section>
+
+    <!-- বিপ -->
+    <section class="card">
+      <h2>সেটিংস</h2>
+      <label class="chk"><input id="beepEn" type="checkbox"> সাধারণ ফিডব্যাক বিপ</label>
+      <div class="row"><button id="btnRefresh" class="ghost">স্টেট রিফ্রেশ</button></div>
+    </section>
+
+  </div>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
