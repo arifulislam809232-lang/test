@@ -13,6 +13,9 @@ const SUPABASE_URL = 'https://ydiqmuwusriwjhgmvrpi.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaXFtdXd1c3Jpd2poZ212cnBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNDA1MDgsImV4cCI6MjA5NjkxNjUwOH0.uRVR42S9ugEQk5W4ivIZODFDa9lXp3j5rKnwvMhehkk';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+/* Device name + MQTT password source table */
+const DEVICE_TABLE = 'linked_devices';
+
 const $ = (id) => document.getElementById(id);
 let client = null;
 let base = '';
@@ -410,28 +413,36 @@ function isQuadName(n) {
   return /^AscendNodeQuad-/i.test(n) || /^[0-9A-F:]{12,17}$/i.test(n); // ক্লায়েন্ট আইডি বা শুধু MAC
 }
 
+/* Sort newest first using whichever timestamp column the row has */
+function rowTime(d) {
+  const v = d.linked_at || d.created_at || d.updated_at || '';
+  const t = Date.parse(v);
+  return isNaN(t) ? 0 : t;
+}
+
 async function loadDevices() {
   if (!currentUserId) return;
   $('devHint').textContent = 'ডিভাইস লোড হচ্ছে…';
+  // Device name + MQTT password now come from linked_devices (previously owned_items)
   const { data, error } = await sb
-    .from('owned_items')
-    .select('id,item_id,product_name,device_name,pass,status')
-    .eq('user_id', currentUserId)      // অ্যাডমিন হলেও শুধু নিজের ডিভাইস
-    .eq('status', 'active')
-    .not('device_name', 'is', null)
-    .order('owned_since', { ascending: false });
+    .from(DEVICE_TABLE)
+    .select('*')
+    .eq('user_id', currentUserId);     // অ্যাডমিন হলেও শুধু নিজের ডিভাইস
   if (error) {
     $('devHint').textContent = '';
     return toast('ডিভাইস লোড ব্যর্থ: ' + error.message, true);
   }
-  devices = (data || []).filter((d) => d.device_name && isQuadName(d.device_name));
+  devices = (data || [])
+    .filter((d) => d.device_name && isQuadName(d.device_name))
+    .filter((d) => d.status == null || d.status === 'active') // skip inactive rows if a status column exists
+    .sort((a, b) => rowTime(b) - rowTime(a));
   renderDevices();
 
   // একটাই ডিভাইস থাকলে (বা আগেরবার যেটা ব্যবহার করেছিলে) অটো কানেক্ট
   if (!client && devices.length) {
     let last = null;
     try { last = localStorage.getItem(LS_LAST); } catch (_) {}
-    const pick = devices.length === 1 ? devices[0] : devices.find((d) => d.id === last);
+    const pick = devices.length === 1 ? devices[0] : devices.find((d) => String(d.id) === last);
     if (pick) connectDevice(pick);
   }
 }
@@ -445,7 +456,7 @@ function renderDevices() {
     b.dataset.id = d.id;
     b.disabled = !d.pass;
     const t = document.createElement('b');
-    t.textContent = d.product_name || 'Ascend Node Quad';
+    t.textContent = d.product_name || d.label || 'Ascend Node Quad';
     const s = document.createElement('small');
     s.textContent = d.device_name + (d.pass ? '' : ' — পাসওয়ার্ড সেট নেই');
     b.append(t, s);
@@ -457,7 +468,7 @@ function renderDevices() {
 }
 function markSelected() {
   document.querySelectorAll('.dev-item').forEach((el) =>
-    el.classList.toggle('sel', el.dataset.id === selectedItemId));
+    el.classList.toggle('sel', el.dataset.id === String(selectedItemId)));
 }
 
 function onSession(session) {
