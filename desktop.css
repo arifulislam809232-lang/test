@@ -1,0 +1,67 @@
+/* QORVEX Home — desktop layer (loaded after theme.css / app.css and each page's own styles) */
+html.qvx-desktop { --side-w: 224px; --content-w: 1040px; }
+
+/* ── Sidebar navigation (replaces the mobile bottom bar) ── */
+html.qvx-desktop .bottomnav {
+  top: 0; bottom: 0; right: auto; left: 0; width: var(--side-w); height: auto !important;
+  flex-direction: column; justify-content: flex-start !important; align-items: stretch !important;
+  gap: 4px; padding: 84px 12px 16px !important;
+  border-top: 0; border-right: 1px solid var(--border); z-index: 60;
+}
+html.qvx-desktop .bottomnav::before {
+  content: ""; position: absolute; top: 20px; left: 20px; right: 20px; height: 32px;
+  background: url(logo-light.png) left center / contain no-repeat;
+}
+html.qvx-desktop[data-qvx-mode="dark"] .bottomnav::before { background-image: url(logo.png); }
+html.qvx-desktop .navitem {
+  flex: 0 0 auto !important; max-width: none; min-width: 0 !important; width: 100%;
+  height: 44px !important; flex-direction: row; justify-content: flex-start !important;
+  gap: 12px !important; padding: 0 14px !important; font-size: 14px !important; line-height: 20px !important;
+}
+html.qvx-desktop .navitem:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+html.qvx-desktop .navitem.active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+html.qvx-desktop .navitem span, html.qvx-desktop .navitem .lbl { height: auto; line-height: 20px; }
+
+/* ── Top bar / page body offset by the sidebar ── */
+html.qvx-desktop .header { left: var(--side-w); }
+html.qvx-desktop .header-inner { max-width: var(--content-w); }
+html.qvx-desktop .header-left .header-logo { display: none !important; } /* logo lives in the sidebar */
+html.qvx-desktop body { padding-left: var(--side-w); padding-bottom: 40px; }
+html.qvx-desktop body > .container, html.qvx-desktop body > .wrap { }
+html.qvx-desktop .wrap { max-width: var(--content-w); padding: 0 28px; }
+html.qvx-desktop .container { max-width: var(--content-w); padding-left: 28px; padding-right: 28px; padding-bottom: 40px; }
+html.qvx-desktop .container .glass-card, html.qvx-desktop .container .top-grid { }
+
+/* ── Grids get more columns ── */
+html.qvx-desktop .grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+html.qvx-desktop .load-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+html.qvx-desktop .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; }
+html.qvx-desktop .hero h1 { font-size: 34px; }
+
+/* ── Bottom sheets become centered dialogs ── */
+html.qvx-desktop .modal-overlay { align-items: center; padding: 24px; }
+html.qvx-desktop .modal-box { max-width: 520px; border-radius: 24px !important; max-height: 88vh; overflow: auto; }
+html.qvx-desktop .modal-box::before { display: none !important; }
+
+/* ── Pointer-friendly details ── */
+html.qvx-desktop .card, html.qvx-desktop .row, html.qvx-desktop .chip, html.qvx-desktop .icon-btn,
+html.qvx-desktop .qs-row, html.qvx-desktop .load-card, html.qvx-desktop .device-item { transition: border-color .15s, background .15s; }
+html.qvx-desktop .card:hover, html.qvx-desktop .row:hover, html.qvx-desktop .qs-row:hover { border-color: var(--accent); }
+html.qvx-desktop body { -webkit-user-select: text; user-select: text; }
+html.qvx-desktop button, html.qvx-desktop .navitem, html.qvx-desktop .card, html.qvx-desktop .chip { -webkit-user-select: none; user-select: none; }
+html.qvx-desktop #toast { bottom: 32px; left: calc(50% + var(--side-w) / 2); }
+
+/* thin visible scrollbars on desktop (theme.css hides them for mobile) */
+html.qvx-desktop *, html.qvx-desktop html, html.qvx-desktop body { scrollbar-width: thin !important; -ms-overflow-style: auto !important; }
+html.qvx-desktop ::-webkit-scrollbar { display: block !important; width: 10px !important; height: 10px !important; background: transparent; }
+html.qvx-desktop ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-dim) 45%, transparent); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+
+/* ── Narrow window fallback: back to the compact mobile look ── */
+@media (max-width: 760px) {
+  html.qvx-desktop { --side-w: 0px; }
+  html.qvx-desktop .bottomnav { top: auto; bottom: 0; left: 0; right: 0; width: auto; flex-direction: row; justify-content: space-around !important; align-items: center !important; gap: 0; padding: 10px 8px !important; height: calc(var(--nav-h) + 20px) !important; border-right: 0; border-top: 1px solid var(--border); }
+  html.qvx-desktop .bottomnav::before { display: none; }
+  html.qvx-desktop .navitem { flex: 1 1 0 !important; flex-direction: column; justify-content: center !important; gap: 4px !important; padding: 0 10px !important; font-size: 11px !important; line-height: 13px !important; width: auto; }
+  html.qvx-desktop .header-left .header-logo { display: block !important; }
+  html.qvx-desktop body { padding-bottom: 92px; }
+}

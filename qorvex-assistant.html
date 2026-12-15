@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Qorvex Home — Assistant test</title>
+<style>
+/* ── Tokens: same names as theme.css, so this drops into Qorvex Home unchanged ── */
+:root{
+  --bg:#f3f4f7;--bg-card:#fff;--bar-bg:#fff;--accent:#2563eb;--on-accent:#fff;
+  --success:#159259;--warn:#c17d09;--danger:#c73a30;--border:#e2e5ea;
+  --text:#10131a;--text-dim:#6b7280;--input-bg:#eef0f4;
+  --shape-md:12px;--shape-lg:16px;--shape-xl:28px;
+  --ai-glass:rgba(255,255,255,.72);--ai-glass-border:rgba(255,255,255,.6);--ai-me:var(--accent);--ai-bot:rgba(120,130,150,.14);
+  color-scheme:light;
+}
+html[data-qvx-mode="dark"]{
+  --bg:#121212;--bg-card:#1e1e1e;--bar-bg:#181818;--accent:#5b9cff;--on-accent:#061226;
+  --success:#34d399;--warn:#f5b73d;--danger:#ff6b6b;--border:#3a3f45;
+  --text:#f3f4f6;--text-dim:#9ca3af;--input-bg:#2a2c30;
+  --ai-glass:rgba(24,26,32,.74);--ai-glass-border:rgba(255,255,255,.08);--ai-bot:rgba(255,255,255,.08);
+  color-scheme:dark;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,'Roboto','Noto Sans Bengali',sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding:24px 14px 140px}
+.demo{max-width:450px;margin:0 auto}
+.demo h1{font-size:26px;letter-spacing:-.6px;margin-bottom:6px}
+.demo p{color:var(--text-dim);font-size:14px;line-height:1.5}
+.demo .row{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+.demo button{padding:9px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+
+/* ── FAB ── */
+#qa-fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:60;height:54px;padding:0 20px 0 16px;border:0;border-radius:27px;
+  display:flex;align-items:center;gap:10px;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:700;cursor:pointer;
+  box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 45%,transparent);transition:transform .15s}
+#qa-fab:active{transform:scale(.95)}
+#qa-fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#qa-fab.listening::after{content:"";position:absolute;inset:-6px;border-radius:33px;border:2px solid var(--accent);animation:qaPulse 1.3s ease-out infinite}
+@keyframes qaPulse{from{opacity:.9;transform:scale(.96)}to{opacity:0;transform:scale(1.18)}}
+#qa-fab.hide{display:none}
+
+/* ── Panel ── */
+#qa-panel{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:70;width:min(420px,calc(100vw - 24px));height:min(640px,calc(100vh - 24px));
+  display:none;flex-direction:column;overflow:hidden;border-radius:var(--shape-xl);
+  background:var(--ai-glass);border:1px solid var(--ai-glass-border);
+  -webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 20px 60px rgba(0,0,0,.28)}
+#qa-panel.open{display:flex;animation:qaIn .22s ease-out}
+@keyframes qaIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.qa-head{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;border-bottom:1px solid var(--border)}
+.qa-orb{width:34px;height:34px;border-radius:50%;background:conic-gradient(from 200deg,var(--accent),#8b5cf6,#06b6d4,var(--accent));flex-shrink:0;position:relative}
+.qa-orb::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--bg-card)}
+.qa-head.busy .qa-orb{animation:qaSpin 1.1s linear infinite}
+@keyframes qaSpin{to{transform:rotate(360deg)}}
+.qa-title{flex:1;min-width:0}.qa-title b{display:block;font-size:15px}.qa-title span{font-size:12px;color:var(--text-dim)}
+.qa-ib{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--input-bg);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.qa-ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qa-ib.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+#qa-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+#qa-log::-webkit-scrollbar{display:none}
+.qa-msg{max-width:86%;padding:10px 13px;border-radius:18px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.qa-msg.me{align-self:flex-end;background:var(--ai-me);color:var(--on-accent);border-bottom-right-radius:6px}
+.qa-msg.bot{align-self:flex-start;background:var(--ai-bot);border-bottom-left-radius:6px}
+.qa-msg.sys{align-self:center;max-width:96%;font-size:12px;color:var(--text-dim);background:none;padding:2px 6px;text-align:center}
+.qa-msg.act{align-self:flex-start;font-size:12px;font-family:ui-monospace,Consolas,monospace;border:1px dashed var(--border);background:none;border-radius:12px;color:var(--text-dim)}
+.qa-msg.act.ok{color:var(--success)}.qa-msg.act.err{color:var(--danger)}
+.qa-typing{align-self:flex-start;display:flex;gap:4px;padding:12px 14px;background:var(--ai-bot);border-radius:18px}
+.qa-typing i{width:6px;height:6px;border-radius:50%;background:var(--text-dim);animation:qaDot 1s infinite}
+.qa-typing i:nth-child(2){animation-delay:.15s}.qa-typing i:nth-child(3){animation-delay:.3s}
+@keyframes qaDot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+
+.qa-bar{padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border)}
+.qa-tools{display:flex;gap:8px;margin-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.qa-chip{flex-shrink:0;padding:7px 12px;border-radius:20px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:12px;font-weight:600;cursor:pointer}
+.qa-chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.qa-in{display:flex;gap:8px}
+.qa-in input{flex:1;min-width:0;padding:12px 14px;border-radius:22px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:15px;outline:none}
+.qa-in input:focus{border-color:var(--accent)}
+.qa-send{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.qa-send svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── Settings sheet ── */
+#qa-set{position:absolute;inset:0;background:var(--bg-card);display:none;flex-direction:column;padding:16px;overflow-y:auto;z-index:2}
+#qa-set.open{display:flex}
+#qa-set h3{font-size:16px;margin-bottom:4px}
+#qa-set label{font-size:12px;font-weight:600;color:var(--text-dim);margin:14px 2px 6px;display:block}
+#qa-set input,#qa-set textarea,#qa-set select{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:14px;outline:none}
+#qa-set textarea{height:150px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+#qa-set .hint{font-size:12px;color:var(--text-dim);margin-top:6px;line-height:1.4}
+#qa-set .btns{display:flex;gap:8px;margin-top:18px}
+#qa-set .btns button{flex:1;padding:13px;border-radius:12px;border:0;font-size:14px;font-weight:700;cursor:pointer}
+.b-main{background:var(--accent);color:var(--on-accent)}.b-alt{background:var(--input-bg);color:var(--text)}
+@media (max-width:480px){#qa-panel{right:0;bottom:0;width:100vw;height:92vh;border-radius:var(--shape-xl) var(--shape-xl) 0 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ═══ Test page only (not part of the module) ═══ -->
+<div class="demo">
+  <h1>Qorvex Home</h1>
+  <p>Assistant module test page. Tap the Assistant button (bottom-right), open ⚙ and paste your Qorvex API key (qvx_…).</p>
+  <div class="row"><button onclick="toggleTheme()">Toggle dark / light</button></div>
+</div>
+
+<!-- ═══ ASSISTANT MODULE — START ═══ -->
+<button id="qa-fab" aria-label="Open Assistant">
+  <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+  Assistant
+</button>
+
+<section id="qa-panel" role="dialog" aria-label="Qorvex Assistant">
+  <div class="qa-head" id="qa-head">
+    <div class="qa-orb"></div>
+    <div class="qa-title"><b>Qorvex Assistant</b><span id="qa-status">Ready</span></div>
+    <button class="qa-ib" id="qa-gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="qa-ib" id="qa-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+  </div>
+
+  <div id="qa-log"></div>
+
+  <div class="qa-bar">
+    <div class="qa-tools">
+      <button class="qa-chip" id="qa-voice">🎙️ Voice Chat</button>
+      <button class="qa-chip" id="qa-speak">🔊 Speak: on</button>
+    </div>
+    <div class="qa-in">
+      <input id="qa-text" type="text" placeholder="Ask or command… e.g. Turn off the light" autocomplete="off">
+      <button class="qa-send" id="qa-sendbtn" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+    </div>
+  </div>
+
+  <div id="qa-set">
+    <h3>Assistant settings</h3>
+    <p class="hint">Your key stays in this browser's localStorage and is sent only to the Qorvex AI service.</p>
+    <label>Qorvex API key</label>
+    <input id="s-key" type="password" placeholder="qvx_…" autocomplete="off">
+    <label>Model</label>
+    <input id="s-model" type="text" placeholder="openai/gpt-oss-120b">
+    <p class="hint">Default is openai/gpt-oss-120b. Allowed: openai/gpt-oss-120b, openai/gpt-oss-20b.</p>
+    <label>Voice language</label>
+    <select id="s-lang"><option value="bn-BD">Bengali (bn-BD)</option><option value="en-US">English (en-US)</option><option value="hi-IN">Hindi (hi-IN)</option></select>
+    <p class="hint">Devices come from your signed-in Qorvex account automatically.</p>
+    <div class="btns"><button class="b-alt" id="s-clear">Clear chat</button><button class="b-main" id="s-save">Save</button></div>
+  </div>
+</section>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var LS = { key: 'qa_groq_key', model: 'qa_model', lang: 'qa_lang', speak: 'qa_speak' };
+  var history = [], busy = false;
+
+  /* ── storage helpers ── */
+  function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function devices() {
+    try { if (window.QVX && typeof QVX.list === 'function') return QVX.list() || []; } catch (e) {}
+    return [];
+  }
+  /* ── User profile (saved by user.html) and the user's own room ── */
+  function userProfile() {
+    try { if (window.QVX && QVX.user && typeof QVX.user.get === 'function') return QVX.user.get() || {}; } catch (e) {}
+    try { return JSON.parse(get('qvx_user', '{}')) || {}; } catch (e) { return {}; }
+  }
+  function isUserRoom(d) { return d && (d.roomType === 'user' || d.userRoom === true); }
+  function jget(k) { try { return JSON.parse(get(k, '{}')) || {}; } catch (e) { return {}; } }
+  /* Per-load names/types set in Node settings (qvx_load_names / qvx_load_types) */
+  function loadsOf(d) {
+    var n = (d.type === 'pro') ? 2 : (d.type === 'quad' || d.type === 'q') ? 4 : 0, names = jget('qvx_load_names'), types = jget('qvx_load_types'), out = [];
+    for (var i = 1; i <= n; i++) { var none = types['load' + i] === 'none'; out.push(none ? { load: i, name: 'No Load', type: 'none', available: false } : { load: i, name: names['load' + i] || '', type: types['load' + i] || '' }); }
+    return out;
+  }
+  var DEFAULT_MODEL = 'openai/gpt-oss-120b';
+  var RETIRED = /^(models\/)?gemini|^llama-3\.(1-8b-instant|3-70b-versatile)$/i; // old Gemini / retired Llama model names are discarded
+  function model() { var m = get(LS.model, ''); if (!m || RETIRED.test(m)) { if (m) set(LS.model, ''); return DEFAULT_MODEL; } return m; }
+  function lang() { return get(LS.lang, 'bn-BD'); }
+
+  /* ── UI ── */
+  var panel = $('qa-panel'), fab = $('qa-fab'), logEl = $('qa-log');
+  function openPanel() {
+    panel.classList.add('open'); fab.classList.add('hide');
+    if (!logEl.children.length) {
+      add('sys', 'Try: "Turn on Ascend Node Pro light" or "Turn off the fan".');
+      if (!get(LS.key, '')) { add('sys', 'Add your Qorvex API key in ⚙ first.'); }
+    }
+    setTimeout(function () { $('qa-text').focus(); }, 60);
+  }
+  function closePanel() { panel.classList.remove('open'); fab.classList.remove('hide'); stopListen(); }
+  fab.onclick = openPanel; $('qa-close').onclick = closePanel;
+
+  function add(cls, text) {
+    var d = document.createElement('div'); d.className = 'qa-msg ' + cls; d.textContent = text;
+    logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight; return d;
+  }
+  function status(t) { $('qa-status').textContent = t; }
+  function setBusy(b) { busy = b; $('qa-head').classList.toggle('busy', b); }
+  function typing(on) {
+    var t = $('qa-typing');
+    if (on && !t) { t = document.createElement('div'); t.id = 'qa-typing'; t.className = 'qa-typing'; t.innerHTML = '<i></i><i></i><i></i>'; logEl.appendChild(t); logEl.scrollTop = logEl.scrollHeight; }
+    if (!on && t) t.remove();
+  }
+
+  /* ── Settings ── */
+  var setEl = $('qa-set');
+  $('qa-gear').onclick = function () {
+    $('s-key').value = get(LS.key, ''); model(); $('s-model').value = get(LS.model, ''); $('s-lang').value = lang();
+    setEl.classList.add('open');
+  };
+  $('s-save').onclick = function () {
+    set(LS.key, $('s-key').value.trim()); set(LS.model, $('s-model').value.trim()); set(LS.lang, $('s-lang').value);
+    if (rec) { rec.lang = lang(); }
+    setEl.classList.remove('open'); add('sys', 'Settings saved.');
+  };
+  $('s-clear').onclick = function () { history = []; logEl.innerHTML = ''; setEl.classList.remove('open'); };
+
+  /* ── Groq ── */
+  function systemPrompt() {
+    var u = userProfile();
+    var list = devices().map(function (d) {
+      return { id: d.id, name: d.name, type: d.type, room: d.room || '', userRoom: isUserRoom(d), loads: loadsOf(d) };
+    });
+    var profile = { name: u.name || '', nickname: u.nickname || '' };
+    var hasUserRoom = list.some(function (d) { return d.userRoom; });
+    return 'You are the assistant inside "Qorvex Home", a smart-home app. Reply in the same language the user used (Bengali or English).\n' +
+      'Current user profile (JSON): ' + JSON.stringify(profile) + '\n' +
+      'Devices (JSON). Devices with "userRoom": true are in the current user\'s own room (named by "room"):\n' + JSON.stringify(list) + '\n\n' +
+      'WHO / WHERE RULES:\n' +
+      '1) First-person words (my, mine, me, আমার, আমি, আমাকে) mean the current user. "আমার রুমের ফ্যান" / "my room fan" = the fan in the user\'s room (devices with userRoom true).\n' +
+      '2) If the user names no room or place at all (e.g. "লাইট অফ করো", "turn off the fan"), assume they mean their own room: use only devices with userRoom true.\n' +
+      '3) If the user names another room (e.g. "Kitchen", "রান্নাঘর"), match it to the "room" or "name" fields and use that room instead. The user\'s own room name also counts as a named room.\n' +
+      '4) Pick the right load with "loads" (match name/type: light/লাইট/বাতি, fan/ফ্যান, pump/পাম্প). If several loads match (e.g. two lights), act on all of them only if the user said "all/সব"; otherwise ask which one. Loads with "type":"none" (available false) are empty No Load slots: never create an action for them, also not for "all/সব"; if asked, say that load is unavailable.\n' +
+      (hasUserRoom ? '' : '5) No device is marked as the user\'s room yet. If rule 2 would apply, set "actions" to [] and tell the user to tap the pencil in Devices and pick their name chip under Room.\n') +
+      '\nIf the user wants to control a device, add one entry per command to "actions": {"id": device id, "load": load number, "state": "on"|"off"|"toggle", "label": short description}.\n' +
+      'Only use device ids and load numbers that exist in the list above. Never invent devices. If the device or load is unclear, set "actions" to [] and ask a short question in "reply".\n' +
+      'You may use the profile to answer questions about the user (e.g. their name). "reply" is a short, friendly confirmation of what you are doing (or an answer to a normal question). ' +
+      'Respond with JSON only, exactly in this shape: {"reply": string, "actions": [{"id": string, "load": number, "state": string, "label": string}]}.';
+  }
+
+  /* ── Groq call (OpenAI-compatible) + retry + অন্য মডেলে fallback ── */
+  var GROQ = 'https://ydiqmuwusriwjhgmvrpi.supabase.co/functions/v1/groq-proxy', SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaXFtdXd1c3Jpd2poZ212cnBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNDA1MDgsImV4cCI6MjA5NjkxNjUwOH0.uRVR42S9ugEQk5W4ivIZODFDa9lXp3j5rKnwvMhehkk', FALLBACK = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], _alt = null;
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function isLimitErr(status, msg) {
+    if (status === 429) return true;
+    var s = String(msg || '').toLowerCase();
+    return s.indexOf('429') > -1 || s.indexOf('rate limit') > -1 || s.indexOf('limit_exceeded') > -1 ||
+           s.indexOf('quota') > -1 || s.indexOf('too many requests') > -1 || s.indexOf('tokens per') > -1 ||
+           s.indexOf('requests per') > -1 || s.indexOf('exceeded') > -1;
+  }
+  async function altModels() { if (!_alt) _alt = FALLBACK.slice(); return _alt; }
+  async function callGroq(key, body) {
+    var tried = [], list = [model()], last = null;
+    for (var i = 0; i < list.length && i < 5; i++) {
+      var m = list[i], retried = false; tried.push(m);
+      while (true) {
+        var b = JSON.parse(JSON.stringify(body)); b.model = m;
+        var r, j;
+        try {
+          r = await fetch(GROQ, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SB_ANON, 'apikey': SB_ANON, 'x-qvx-key': String(key).trim() }, body: JSON.stringify(b)
+          });
+          j = await r.json().catch(function () { return {}; });
+        } catch (e) { throw new Error('Network problem — check your internet connection'); }
+        if (r.ok) { if (i > 0) { set(LS.model, m); } return j; }
+        last = (j.error && j.error.message) || ('AI error ' + r.status);
+        if (isLimitErr(r.status, last)) {
+          throw new Error('Limit reached. Please purchase a premium key from qorvexbd.com');
+        }
+        if (r.status === 401 || r.status === 403) throw new Error('Invalid or expired API key');
+        if ((r.status === 429 || r.status === 500 || r.status === 503) && !retried) { retried = true; await sleep(1500); continue; }
+        break;
+      }
+      if (i === 0 || i === list.length - 1) {
+        var extra = await altModels();
+        extra.forEach(function (x) { if (list.indexOf(x) < 0) list.push(x); });
+      }
+    }
+    if (isLimitErr(0, last)) {
+      throw new Error('Limit reached. Please purchase a premium key from qorvexbd.com');
+    }
+    throw new Error(last + ' (models tried: ' + tried.join(', ') + ')');
+  }
+
+  async function askGroq(text) {
+    var key = get(LS.key, '');
+    if (!key) throw new Error('No API key — save one from ⚙ settings');
+    history.push({ role: 'user', content: text });
+    var j; try { j = await callGroq(key, { messages: [{ role: 'system', content: systemPrompt() }].concat(history.slice(-12)), temperature: 0.2, response_format: { type: 'json_object' } }); } catch (e) { history.pop(); throw e; }
+    var raw = (((j.choices || [])[0] || {}).message || {}).content || '';
+    history.push({ role: 'assistant', content: raw });
+    var out; try { out = JSON.parse(raw.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^```json|```$/g, '').trim()); } catch (e) { out = { reply: raw || '…', actions: [] }; }
+    if (!Array.isArray(out.actions)) out.actions = [];
+    return out;
+  }
+
+  /* ── ক্লাউড (MQTT) দিয়ে কমান্ড: অ্যাকাউন্টের ডিভাইস লিস্টের বাইরের কিছুতে যায় না ── */
+  async function runAction(a) {
+    var dev = devices().filter(function (d) { return d.id === String(a.id); })[0];
+    if (!dev) { add('act err', '✕ Blocked: unknown device'); console.warn('[Qorvex] blocked action', a); return; }
+    var n = parseInt(a.load, 10), max = dev.type === 'pro' ? 2 : 4;
+    if (!(n >= 1 && n <= max)) { add('act err', '✕ Bad load number'); return; }
+    var msg = add('act', '→ ' + dev.name + ' load ' + n + ' …');
+    try {
+      var st = String(a.state || 'toggle').toLowerCase(), want;
+      if (st === 'toggle') { var s0 = await QVX.cloud.state(dev.id); want = !s0['r' + n]; } else want = /^(on|1|true)$/.test(st);
+      await QVX.cloud.send(dev.id, { cmd: 'set_relay', relay: n, state: want });
+      msg.className = 'qa-msg act ok'; msg.textContent = '✓ ' + dev.name + ' load ' + n + ' ' + (want ? 'on' : 'off');
+    } catch (e) { msg.className = 'qa-msg act err'; msg.textContent = '✕ ' + dev.name + ': ' + ((e && e.message) || 'failed'); }
+  }
+
+  /* ── Send flow ── */
+  async function send(text) {
+    text = (text || '').trim(); if (!text || busy) return;
+    try { await QVX.boot(); } catch (e) {}
+    $('qa-text').value = ''; add('me', text); setBusy(true); typing(true); status('Thinking…');
+    try {
+      var out = await askGroq(text);
+      typing(false); add('bot', out.reply || '…'); speak(out.reply);
+      for (var i = 0; i < out.actions.length; i++) await runAction(out.actions[i]);
+    } catch (e) {
+      typing(false);
+      var msg = e && e.message ? e.message : 'Error';
+      if (isLimitErr(0, msg) || msg.indexOf('Limit reached') > -1) {
+        msg = 'Limit reached. Please purchase a premium key from qorvexbd.com';
+        add('bot', msg);
+        speak(msg);
+      } else {
+        add('act err', '✕ ' + msg);
+      }
+      console.error('[Qorvex]', e);
+    }
+    setBusy(false); status('Ready');
+  }
+  $('qa-sendbtn').onclick = function () { send($('qa-text').value); };
+  $('qa-text').addEventListener('keydown', function (e) { if (e.key === 'Enter') send($('qa-text').value); });
+
+  /* ── Text-to-speech ── */
+  var speakOn = get(LS.speak, '1') === '1', tts = window.speechSynthesis;
+  function drawSpeak() { $('qa-speak').textContent = '🔊 Speak: ' + (speakOn ? 'on' : 'off'); $('qa-speak').classList.toggle('on', speakOn); }
+  $('qa-speak').onclick = function () { speakOn = !speakOn; set(LS.speak, speakOn ? '1' : '0'); if (!speakOn && tts) tts.cancel(); drawSpeak(); };
+  function speak(t) {
+    if (!speakOn || !tts || !t) return;
+    tts.cancel();
+    var u = new SpeechSynthesisUtterance(t);
+    u.lang = /[\u0980-\u09FF]/.test(t) ? 'bn-BD' : (lang() === 'bn-BD' ? 'en-US' : lang());
+    tts.speak(u);
+  }
+
+  /* ── Speech recognition: one-shot voice chat ── */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, mode = null;
+  function listening(on) { $('qa-voice').classList.toggle('on', on && mode === 'voice'); fab.classList.toggle('listening', on); }
+  function initRec() {
+    if (!SR) return null;
+    var r = new SR(); r.lang = lang(); r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onresult = function (e) {
+      var res = e.results[e.results.length - 1], txt = res[0].transcript;
+      if (mode === 'voice') { $('qa-text').value = txt; if (res.isFinal) { mode = null; send(txt); } }
+    };
+    r.onerror = function (e) { console.warn('[Qorvex] speech error', e.error); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { mode = null; add('act err', '✕ Microphone blocked. Allow mic access for this page.'); } };
+    r.onend = function () { listening(false); if (mode === 'voice') { mode = null; } };
+    return r;
+  }
+  function startVoice() {
+    if (!SR) { add('act err', '✕ This browser has no Web Speech API. Use Chrome or Edge.'); return; }
+    if (!rec) rec = initRec();
+    try { rec.abort(); } catch (e) {}
+    mode = 'voice'; rec.lang = lang();
+    setTimeout(function () { try { rec.start(); listening(true); status('Listening…'); } catch (e) {} }, 120);
+  }
+  function stopListen() { mode = null; if (rec) { try { rec.abort(); } catch (e) {} } listening(false); status('Ready'); }
+
+  $('qa-voice').onclick = function () { if (mode === 'voice') { stopListen(); } else { startVoice(); } };
+
+  drawSpeak();
+
+  /* expose for the host app */
+  window.QorvexAssistant = { open: openPanel, close: closePanel, send: send };
+})();
+
+/* test page helper */
+function toggleTheme() {
+  var h = document.documentElement;
+  if (h.getAttribute('data-qvx-mode') === 'dark') h.removeAttribute('data-qvx-mode'); else h.setAttribute('data-qvx-mode', 'dark');
+}
+</script>
+<!-- ═══ ASSISTANT MODULE — END ═══ -->
+</body>
+</html>

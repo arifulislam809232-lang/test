@@ -1,0 +1,45 @@
+/* QORVEX Home — শেয়ার্ড স্টাইল (theme.css-এর উপর) */
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,'Roboto',sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none}
+body{-webkit-overflow-scrolling:touch}
+body{padding:calc(70px + env(safe-area-inset-top,0px)) 0 calc(92px + env(safe-area-inset-bottom,0px));min-height:100vh}
+.wrap{max-width:450px;margin:0 auto;padding:0 14px}
+.header-logo{height:26px;width:auto;display:block}
+.icon-btn{width:36px;height:36px;border-radius:50%;background:var(--bg-card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text);text-decoration:none;cursor:pointer}
+.hero{padding:22px 4px 18px}
+.hero small{display:block;font-size:13px;color:var(--text-dim);font-weight:500;margin-bottom:6px}
+.hero h1{font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.8px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:22px 4px 10px;font-size:15px;font-weight:700}
+.sec a{font-size:13px;font-weight:600;color:var(--accent);text-decoration:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--shape-lg);padding:16px;color:var(--text);text-decoration:none;display:flex;flex-direction:column;gap:12px;min-height:128px;cursor:pointer;position:relative}
+.card:active,.row:active{opacity:.8}
+.ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);flex-shrink:0}
+.card b,.row b{font-size:14px;font-weight:600;display:block}
+.card span.s,.row span.s{font-size:12px;color:var(--text-dim)}
+.dot{position:absolute;top:16px;right:16px;width:9px;height:9px;border-radius:50%;background:var(--text-dim);opacity:.5}
+.on .dot,.dot.on{background:var(--success);opacity:1}
+.key .dot,.dot.key{background:var(--warn);opacity:1}
+.card.off .ic,.row.off .ic{opacity:.5}
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--shape-md);padding:12px 14px;color:var(--text);text-decoration:none;cursor:pointer}
+.row .grow{flex:1;min-width:0}
+.pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;color:var(--text-dim);background:var(--input-bg)}
+.pill.on{color:var(--success);background:color-mix(in srgb,var(--success) 14%,transparent)}
+.pill.key{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:8px 14px;border-radius:20px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+.chip.sel{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.empty{text-align:center;padding:34px 20px;color:var(--text-dim);font-size:14px;line-height:1.5}
+.empty b{display:block;color:var(--text);font-size:16px;margin-bottom:6px}
+label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin:16px 4px 6px}
+input{width:100%;padding:13px 14px;background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-size:15px;outline:none}
+input:focus{border-color:var(--accent)}
+.btn-p,.btn-d{width:100%;margin-top:22px;padding:14px;border-radius:var(--shape-md);border:0;font-size:15px;font-weight:700;cursor:pointer;background:var(--accent);color:var(--on-accent,#fff)}
+.btn-d{background:color-mix(in srgb,var(--danger) 15%,transparent);color:var(--danger);margin-top:10px}
+.swatches{display:flex;gap:12px;flex-wrap:wrap}
+.sw{width:46px;height:46px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw.sel{border-color:var(--text)}
+#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:24px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;z-index:99}
+#toast.show{opacity:1}

@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css"><script src="desktop.js"></script><script src="app.js"></script><title>User</title><link rel="stylesheet" href="desktop.css"></head>
+<body class="qvx-themed-body">
+<main class="wrap">
+  <div class="hero"><small>Profile</small><h1>User</h1></div>
+  <div class="sec">Account</div>
+  <div class="list">
+    <div class="row"><div class="ic" id="u-av" style="overflow:hidden"><i class="fa-solid fa-user"></i></div><div class="grow"><b id="u-un">—</b><span class="s" id="u-em"></span></div></div>
+    <div class="row" onclick="location.href='devices.html'"><div class="ic"><i class="fa-solid fa-plug"></i></div><div class="grow"><b>My devices</b><span class="s" id="u-dv">—</span></div><i class="fa-solid fa-chevron-right" style="opacity:.6"></i></div>
+  </div>
+  <div class="sec">Your details</div>
+  <div class="list">
+    <div class="row"><div class="ic"><i class="fa-solid fa-id-card"></i></div><div class="grow"><span class="s">Name</span><b id="u-name">—</b></div></div>
+    <div class="row"><div class="ic"><i class="fa-solid fa-phone"></i></div><div class="grow"><span class="s">Mobile number</span><b id="u-mobile">—</b></div></div>
+    <div class="row"><div class="ic"><i class="fa-solid fa-location-dot"></i></div><div class="grow"><span class="s">Address</span><b id="u-addr" style="white-space:normal">—</b></div></div>
+  </div>
+  <div class="empty" id="u-note" style="padding:8px 4px;text-align:left">These details come from your Qorvex account. The Assistant calls you by the first part of your name.</div>
+  <button class="btn-d" onclick="signOut()">Sign out</button>
+</main>
+<script>
+QVX.header('<a class="icon-btn" href="javascript:history.back()"><i class="fa-solid fa-chevron-left"></i></a>'); QVX.nav('user');
+function $(i) { return document.getElementById(i); }
+function drawAcc() {
+  var u = QVX.user.get();
+  $('u-un').textContent = u.username || u.name || 'Qorvex account';
+  $('u-em').textContent = u.email || '';
+  if (u.avatar) { $('u-av').innerHTML = '<img src="' + QVX.esc(u.avatar) + '" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentNode.innerHTML=\'<i class=&quot;fa-solid fa-user&quot;></i>\'">'; }
+}
+function drawDev(st) {
+  var D = QVX.list(), n = D.filter(function (d) { return st[d.id] === 'on'; }).length;
+  $('u-dv').textContent = D.length ? D.length + ' linked · ' + n + ' online' : (QVX.account.devicesError() ? 'Could not load devices' : 'No devices linked yet');
+}
+function load() {
+  var u = QVX.user.get();
+  $('u-name').textContent = u.name || '—';
+  $('u-mobile').textContent = u.phone || '—';
+  $('u-addr').textContent = u.address || '—';
+  if (!u.hasProfile) {
+    $('u-note').textContent = QVX.account.profileError() ? 'Could not load your profile right now. Check your internet and reopen this page.' : 'Your Qorvex profile has not been created yet. Sign in once on qorvexbd.com to create it.';
+  }
+  drawAcc();
+  var st = {}; drawDev(st);
+  QVX.list().forEach(function (d) { QVX.ping(d).then(function (s) { st[d.id] = s; drawDev(st); }); });
+  window.addEventListener('qvx-presence', function (e) { st[e.detail.id] = e.detail.online ? 'on' : 'off'; drawDev(st); });
+}
+function signOut() {
+  QVX.confirm({ title: 'Sign out', msg: 'You will need to sign in with Google again to control your devices.', ok: 'Sign out', danger: true }).then(function (yes) { if (yes) QVX.auth.signOut(); });
+}
+QVX.ready(function () {
+  load();
+  window.addEventListener('qvx-account-updated', load);
+});
+</script><script src="lock.js"></script></body></html>

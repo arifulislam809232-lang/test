@@ -1,0 +1,198 @@
+/* ============================================================================
+   QORVEX Home — theme.css (lightweight / low-end device friendly version)
+   • No blur / backdrop-filter / gradient / box-shadow / body-glow — solid colors only
+   • Top bar and bottom bar are solid, border only
+   • Light theme: blue accent | Dark theme: true-black (AMOLED) with blue accent
+   • Scrollbars hidden everywhere (native Android feel)
+   • Theme is switched by app.js: <html data-qvx-mode="light|dark">
+   ============================================================================ */
+
+/* -- Light (default) — blue accent ---------------------------------------- */
+:root {
+  --bg: #f3f4f7;
+  --bg-card: #ffffff;
+  --bar-bg: #ffffff;
+  --accent: #2563eb;
+  --accent2: #2563eb;
+  --on-accent: #ffffff;
+  --success: #159259;
+  --warn: #c17d09;
+  --danger: #c73a30;
+  --border: #e2e5ea;
+  --text: #10131a;
+  --text-dim: #6b7280;
+  --glow1: transparent;
+  --glow2: transparent;
+  --input-bg: #eef0f4;
+  --modal-solid: #ffffff;
+  --shadow-color: 0, 0, 0;
+  --ripple-color: 15, 23, 42;
+  --shape-xs: 4px; --shape-sm: 8px; --shape-md: 12px; --shape-lg: 16px; --shape-xl: 28px;
+  --sheet-bg: #ffffff;
+  --sheet-border: #e3e5e8;
+  --sheet-text: #111827;
+  --sheet-dim: #5b6472;
+  --sheet-input: #f1f3f5;
+  --hdr-h: 36px;   /* top bar content area */
+  --nav-h: 48px;   /* bottom bar item area */
+  color-scheme: light;
+}
+
+/* -- Dark — true black (AMOLED), blue accent ------------------------------- */
+html[data-qvx-mode="dark"] {
+  --bg: #000000;
+  --bg-card: #0f0f10;
+  --bar-bg: #000000;
+  --accent: #5b9cff;
+  --accent2: #5b9cff;
+  --on-accent: #061226;
+  --success: #34d399;
+  --warn: #f5b73d;
+  --danger: #ff6b6b;
+  --border: #222426;
+  --text: #ececee;
+  --text-dim: #8b8f96;
+  --input-bg: #18191b;
+  --modal-solid: #0f0f10;
+  --ripple-color: 255, 255, 255;
+  --sheet-bg: #0f0f10;
+  --sheet-border: #222426;
+  --sheet-text: #ececee;
+  --sheet-dim: #8b8f96;
+  --sheet-input: #18191b;
+  color-scheme: dark;
+}
+
+/* -- Base ------------------------------------------------------------------ */
+html { background: var(--bg); overflow-y: auto; touch-action: pan-x pan-y; }
+body.qvx-themed-body { background: var(--bg); color: var(--text); touch-action: pan-x pan-y; }
+
+/* Scrollbars hidden everywhere (scrolling still works) */
+*, html, body { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar, ::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
+
+/* Native-app feel: disable text selection / callout (enabled on inputs) */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+
+/* -- Shapes (no shadows — borders only) ------------------------------------ */
+body.qvx-themed-body .glass-card { border-radius: var(--shape-lg); }
+body.qvx-themed-body .modal-box { border-radius: var(--shape-xl) var(--shape-xl) 0 0; }
+body.qvx-themed-body .device-item,
+body.qvx-themed-body .feature-item { border-radius: var(--shape-md); }
+body.qvx-themed-body input[type="text"],
+body.qvx-themed-body input[type="password"],
+body.qvx-themed-body input[type="time"],
+body.qvx-themed-body input[type="number"] { border-radius: var(--shape-sm); }
+body.qvx-themed-body .modal-box::before {
+  content: ""; display: block; width: 36px; height: 4px;
+  background: var(--text-dim); opacity: 0.35; border-radius: 10px; margin: -6px auto 16px;
+}
+
+/* -- Accent-filled elements: white text on light, dark text on dark -------- */
+body.qvx-themed-body .primary-btn,
+body.qvx-themed-body .btn-primary,
+body.qvx-themed-body .btn-p,
+body.qvx-themed-body .chip.sel,
+body.qvx-themed-body .seg button.is-active,
+body.qvx-themed-body .load-card.on .load-icon,
+body.qvx-themed-body .qs-row .ic,
+body.qvx-themed-body .fw-ic,
+body.qvx-themed-body .row-label .row-icon,
+body.qvx-themed-body .sheet-opt .sheet-ic,
+body.qvx-themed-body .qvx-upd-go {
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
+}
+body.qvx-themed-body .primary-btn i, body.qvx-themed-body .primary-btn svg,
+body.qvx-themed-body .btn-primary i, body.qvx-themed-body .btn-primary svg,
+body.qvx-themed-body .btn-p i, body.qvx-themed-body .btn-p svg,
+body.qvx-themed-body .load-card.on .load-icon svg, body.qvx-themed-body .load-card.on .load-icon i,
+body.qvx-themed-body .qs-row .ic i, body.qvx-themed-body .qs-row .ic svg,
+body.qvx-themed-body .fw-ic i, body.qvx-themed-body .fw-ic svg,
+body.qvx-themed-body .row-label .row-icon i, body.qvx-themed-body .row-label .row-icon svg,
+body.qvx-themed-body .sheet-opt .sheet-ic i, body.qvx-themed-body .sheet-opt .sheet-ic svg { color: var(--on-accent) !important; }
+body.qvx-themed-body .load-card.on .load-icon svg [stroke="white"] { stroke: var(--on-accent); }
+body.qvx-themed-body .load-card.on .load-icon svg [fill="white"] { fill: var(--on-accent); }
+
+/* -- Switch — accent when on ----------------------------------------------- */
+body.qvx-themed-body .slider { background: var(--input-bg); border: 2px solid var(--text-dim); }
+body.qvx-themed-body .slider:before { height: 16px; width: 16px; left: 4px; bottom: 3px; background: var(--text-dim); box-shadow: none; }
+body.qvx-themed-body input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+body.qvx-themed-body input:checked + .slider:before {
+  height: 20px; width: 20px; left: 2px; bottom: 2px; background: var(--on-accent); transform: translateX(20px);
+}
+
+/* -- Ripple (spans are inserted by lock.js) — transform/opacity only ------- */
+.qvx-ripple-host { position: relative !important; overflow: hidden !important; }
+.qvx-ripple {
+  position: absolute; border-radius: 50%;
+  background: rgba(var(--ripple-color), 0.28);
+  transform: scale(0); pointer-events: none;
+  animation: qvxRippleAnim 380ms ease-out forwards;
+}
+@keyframes qvxRippleAnim { to { transform: scale(1); opacity: 0; } }
+
+/* -- Top bar (solid, no blur) ---------------------------------------------- */
+.header,
+.bottomnav,
+.header *,
+.bottomnav * { font-family: system-ui, 'Roboto', sans-serif; box-sizing: border-box; }
+.header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--border);
+  height: calc(var(--hdr-h) + 20px + env(safe-area-inset-top, 0px)) !important;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px !important;
+  overflow: hidden;
+}
+.header-inner {
+  width: 100%; max-width: 450px; margin: 0 auto;
+  display: flex; justify-content: space-between; align-items: center;
+  height: var(--hdr-h) !important; min-height: var(--hdr-h) !important; max-height: var(--hdr-h) !important;
+}
+.header-inner > :first-child { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; }
+.header-inner > :last-child  { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.header-logo, .header img[class*="logo"] {
+  height: 26px !important; width: auto !important; max-width: none !important;
+  display: block; flex-shrink: 0; margin: 0 !important; object-fit: contain;
+}
+.header .icon-btn, .header .header-gear { width: 36px !important; height: 36px !important; min-width: 36px; flex-shrink: 0; }
+.header .icon-btn i, .header .icon-btn svg, .header .header-gear svg { width: 18px; height: 18px; font-size: 16px; line-height: 18px; }
+
+/* -- Bottom bar (solid, no blur) ------------------------------------------- */
+.bottomnav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: flex; justify-content: space-around !important; align-items: center !important;
+  background: var(--bar-bg);
+  border-top: 1px solid var(--border);
+  height: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 10px 8px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.navitem {
+  display: flex; flex-direction: column; align-items: center; justify-content: center !important;
+  flex: 1 1 0 !important; max-width: 120px; min-width: 64px !important;
+  height: var(--nav-h) !important; padding: 0 10px !important; gap: 4px !important;
+  border-radius: var(--shape-md);
+  font-size: 11px !important; line-height: 13px !important; font-weight: 600 !important;
+  color: var(--text-dim); cursor: pointer; text-decoration: none;
+}
+.navitem i, .navitem svg {
+  display: flex !important; align-items: center; justify-content: center;
+  width: 21px !important; height: 21px !important; flex: 0 0 21px; font-size: 21px !important; line-height: 21px !important;
+}
+.navitem span, .navitem .lbl { display: block; height: 13px; line-height: 13px; white-space: nowrap; }
+.navitem.active { color: var(--accent); }
+.navitem:active { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* -- Logo: logo-light.png on light, logo.png on dark ------------------------ */
+html .logo-dark-theme,
+html [class*="logo-dark-theme"],
+html img.logo-dark-theme { display: none !important; visibility: hidden !important; }
+html .logo-light-theme { display: block; }
+html[data-qvx-mode="dark"] img.logo-dark-theme { display: block !important; visibility: visible !important; }
+html[data-qvx-mode="dark"] img.logo-light-theme { display: none !important; }
+
+html[data-qvx-mode="dark"] input,
+html[data-qvx-mode="dark"] select,
+html[data-qvx-mode="dark"] textarea { color-scheme: dark; }
